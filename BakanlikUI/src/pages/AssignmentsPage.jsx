@@ -1,0 +1,139 @@
+import React, { useState, useEffect } from "react";
+
+function AssignmentsPage({ userRole }) {
+  const [assignments, setAssignments] = useState([]);
+  const fetchMyAssignments = () => {
+    const token = localStorage.getItem("token");
+    fetch("https://localhost:7198/api/Assignments/getmyassignments", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const errText = await res.text();
+          alert("🚨 API HATASI: " + res.status + " - " + errText);
+          return null;
+        }
+        return res.json();
+      })
+      .then((result) => {
+        if (result && result.success) setAssignments(result.data);
+      })
+      .catch((err) => console.error("Zimmetler getirilemedi:", err));
+  };
+  useEffect(() => {
+    fetchMyAssignments();
+  }, []);
+
+  const handleReturn = (assignmentId) => {
+    if (
+      !window.confirm("Bu cihazı depoya iade etmek istediğinize emin misiniz?")
+    )
+      return;
+
+    const token = localStorage.getItem("token");
+    fetch(
+      `https://localhost:7198/api/Assignments/return?assignmentId=${assignmentId}`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    )
+      .then(async (res) => {
+        if (!res.ok) {
+          const errText = await res.text();
+          alert("Hata " + errText);
+          return null;
+        }
+        return res.json();
+      })
+      .then((result) => {
+        if (result && result.success) {
+          alert(result.message);
+          fetchMyAssignments(); // İADE başarılıysa listeyi yenile
+        }
+      })
+      .catch((err) => console.error("İade işlemi sırasında hata:", err));
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString("tr-TR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  return (
+    <div>
+      <h3 className="text-dark border-bottom pb-2 mb-4">
+        🛡️ Üzerimdeki Zimmetler
+      </h3>
+
+      <div className="card shadow-sm border-info">
+        <div className="card-header bg-info text-dark fw-bold">
+          Demirbaş Listesi
+        </div>
+        <div className="card-body p-0">
+          <table className="table table-hover mb-0 text-center align-middle">
+            <thead className="table-light">
+              <tr>
+                <th>Zimmet ID</th>
+                <th>Ürün Kodu</th>
+                <th>Seri Numarası</th>
+                <th>Zimmet Tarihi</th>
+                <th>Durum</th>
+                <th>İşlem</th> {/* YENİ EKLENEN BUTON KOLONU */}
+              </tr>
+            </thead>
+            <tbody>
+              {assignments.map((a) => (
+                <tr key={a.id}>
+                  <td>#{a.id}</td>
+                  <td className="fw-bold">{a.productId}</td>
+                  <td>
+                    <span className="text-muted">
+                      {a.serialNumber || "Yok"}
+                    </span>
+                  </td>
+                  <td>{formatDate(a.assignedDate)}</td>
+                  <td>
+                    {a.isActive ? (
+                      <span className="badge bg-success">Üzerimde Aktif</span>
+                    ) : (
+                      <span className="badge bg-secondary">İade Edildi</span>
+                    )}
+                  </td>
+                  <td>
+                    {/* EĞER ZİMMET AKTİFSE İADE BUTONUNU GÖSTER */}
+                    {a.isActive ? (
+                      <button
+                        onClick={() => handleReturn(a.id)}
+                        className="btn btn-sm btn-outline-danger fw-bold"
+                      >
+                        ↩️ İade Et
+                      </button>
+                    ) : (
+                      <span className="text-muted small">
+                        {formatDate(a.returnDate)}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {assignments.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="text-center text-muted py-4">
+                    Üzerinize kayıtlı herhangi bir zimmet bulunmuyor.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default AssignmentsPage;
