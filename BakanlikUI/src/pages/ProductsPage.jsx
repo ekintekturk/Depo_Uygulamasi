@@ -26,7 +26,7 @@ function ProductsPage({ userRole }) {
 
   const fetchProducts = () => {
     const token = localStorage.getItem("token");
-    fetch("https://localhost:7198/api/Products/getall", {
+    fetch("/api/Products/getall", {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -47,7 +47,7 @@ function ProductsPage({ userRole }) {
   const handleProductSubmit = (e) => {
     e.preventDefault();
     const token = localStorage.getItem("token");
-    fetch("https://localhost:7198/api/Products/add", {
+    fetch("/api/Products/add", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -78,7 +78,7 @@ function ProductsPage({ userRole }) {
   const handleDelete = (id) => {
     if (!window.confirm("Bu ürünü silmek istediğinize emin misiniz?")) return;
     const token = localStorage.getItem("token");
-    fetch(`https://localhost:7198/api/Products/delete?id=${id}`, {
+    fetch(`/api/Products/delete?id=${id}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -102,7 +102,7 @@ function ProductsPage({ userRole }) {
       quantity: parseInt(requestData.quantity, 10),
       note: requestData.note,
     };
-    fetch("https://localhost:7198/api/StockRequests/add", {
+    fetch("/api/StockRequests/add", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -1,0 +1,26 @@
+name: Canliya Deploy (Bakanlik Backend)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: # Actions sekmesinden elle de tetiklenebilsin
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sunucuda kodu cek ve API konteynerini yeniden derle
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 187.77.178.25
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            cd /opt/bakanlik/backend
+            git pull
+            cd /opt/bakanlik
+            docker compose build api
+            docker compose up -d api
+            docker compose ps

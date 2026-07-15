@@ -34,7 +34,7 @@ function DashboardPage() {
 
       try {
         // 1. Ürünleri Çek
-        const pRes = await fetch("https://localhost:7198/api/Products/getall", {
+        const pRes = await fetch("/api/Products/getall", {
           headers,
         });
         if (pRes.ok) {
@@ -44,7 +44,7 @@ function DashboardPage() {
 
         // 2. Zimmetleri Çek (Yetkisizse hata fırlatmaz, sadece 0 sayar)
         const aRes = await fetch(
-          "https://localhost:7198/api/Assignments/getall",
+          "/api/Assignments/getall",
           { headers },
         );
         if (aRes.ok) {
@@ -54,7 +54,7 @@ function DashboardPage() {
         }
 
         // 3. Talepleri Çek
-        const rRes = await fetch("https://localhost:7198/api/Requests/getall", {
+        const rRes = await fetch("/api/Requests/getall", {
           headers,
         });
 

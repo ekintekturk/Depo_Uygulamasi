@@ -6,12 +6,18 @@ function LoginPage({ onLogin }) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // CV inceleyenler icin: role tiklayinca bilgileri otomatik doldurur
+  const handleDemoFill = (demoEmail, demoPassword) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+  };
+
   const handleLogin = (e) => {
     e.preventDefault();
     setLoading(true);
 
     //Backenddeki login endpointine istek atıyoruz
-    fetch("https://localhost:7198/api/Auth/login", {
+    fetch("/api/Auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -100,9 +106,45 @@ function LoginPage({ onLogin }) {
             </button>
           </form>
 
-          <div className="text-center mt-5">
+          {/* PORTFOLYO INCELEMESI ICIN DEMO HESAPLAR */}
+          <div className="border-top pt-4 mt-4 text-center">
+            <p className="small text-muted fw-bold mb-3">
+              Portfolyo İncelemesi İçin Hızlı Giriş
+            </p>
+            <div className="d-flex justify-content-center gap-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger fw-bold"
+                onClick={() => handleDemoFill("admin@depo.com", "Admin123!")}
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-primary fw-bold"
+                onClick={() => handleDemoFill("amir@depo.com", "Amir123!")}
+              >
+                Amir
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-success fw-bold"
+                onClick={() =>
+                  handleDemoFill("personel@depo.com", "Personel123!")
+                }
+              >
+                Personel
+              </button>
+            </div>
+            <p className="text-muted mt-3 mb-0" style={{ fontSize: "0.75rem" }}>
+              Rol butonuna tıklayın, bilgiler otomatik dolsun, sonra Giriş
+              Yap'a basın.
+            </p>
+          </div>
+
+          <div className="text-center mt-4">
             <small className="text-muted">
-              T.C. Aile ve Sosyal Hizmetler Bakanlığı © 2026
+              Depo & Zimmet Yönetim Sistemi — Portfolyo Demo © 2026
             </small>
           </div>
         </div>

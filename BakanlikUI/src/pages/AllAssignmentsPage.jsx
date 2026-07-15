@@ -6,7 +6,7 @@ function AllAssignmentsPage({ userRole }) {
   // 1. DÜZELTME: Fetch işlemini bir fonksiyonun içine sardık
   const fetchAllAssignments = () => {
     const token = localStorage.getItem("token");
-    fetch("https://localhost:7198/api/Assignments/getall", {
+    fetch("/api/Assignments/getall", {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     })

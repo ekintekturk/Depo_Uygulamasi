@@ -65,6 +65,13 @@ namespace Bakanlik.API
 
             var app = builder.Build();
 
+            // Uygulama açılırken bekleyen migration'ları otomatik uygular (canlı sunucuda tabloları kendisi kurar)
+            using (var scope = app.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<MinistryContext>();
+                dbContext.Database.Migrate();
+            }
+
             // --- PIPELINE ---
 
             if (app.Environment.IsDevelopment())

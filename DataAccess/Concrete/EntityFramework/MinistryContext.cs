@@ -30,8 +30,13 @@ namespace DataAccess.Concrete.EntityFramework
             // Mecburen ayarı burada yapıyoruz.
             if (!optionsBuilder.IsConfigured)
             {
-                // Buradaki şifreyi kendi şifrenle değiştirmeyi unutma!
-                optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=MinistryWMS_Db;Username=postgres;Password=1234");
+                // Once ortam degiskenine bak (canli sunucu / Docker),
+                // yoksa lokal gelistirme baglantisina dus.
+                var connectionString =
+                    Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+                    ?? "Host=localhost;Port=5432;Database=MinistryWMS_Db;Username=postgres;Password=1234";
+
+                optionsBuilder.UseNpgsql(connectionString);
             }
         }
 

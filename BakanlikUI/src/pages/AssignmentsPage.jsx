@@ -4,7 +4,7 @@ function AssignmentsPage({ userRole }) {
   const [assignments, setAssignments] = useState([]);
   const fetchMyAssignments = () => {
     const token = localStorage.getItem("token");
-    fetch("https://localhost:7198/api/Assignments/getmyassignments", {
+    fetch("/api/Assignments/getmyassignments", {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -33,7 +33,7 @@ function AssignmentsPage({ userRole }) {
 
     const token = localStorage.getItem("token");
     fetch(
-      `https://localhost:7198/api/Assignments/return?assignmentId=${assignmentId}`,
+      `/api/Assignments/return?assignmentId=${assignmentId}`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },

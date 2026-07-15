@@ -5,7 +5,7 @@ function RequestsPage({ userRole }) {
 
   const fetchRequests = () => {
     const token = localStorage.getItem("token");
-    fetch("https://localhost:7198/api/StockRequests/getall", {
+    fetch("/api/StockRequests/getall", {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -25,7 +25,7 @@ function RequestsPage({ userRole }) {
     )
       return;
     const token = localStorage.getItem("token");
-    fetch(`https://localhost:7198/api/StockRequests/approve?id=${id}`, {
+    fetch(`/api/StockRequests/approve?id=${id}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -43,7 +43,7 @@ function RequestsPage({ userRole }) {
     if (!reason) return;
     const token = localStorage.getItem("token");
     fetch(
-      `https://localhost:7198/api/StockRequests/reject?id=${id}&reason=${encodeURIComponent(reason)}`,
+      `/api/StockRequests/reject?id=${id}&reason=${encodeURIComponent(reason)}`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -61,7 +61,7 @@ function RequestsPage({ userRole }) {
   const handleForward = (id) => {
     if (!window.confirm("Admine sevk etmek istiyor musunuz?")) return;
     const token = localStorage.getItem("token");
-    fetch(`https://localhost:7198/api/StockRequests/forward?id=${id}`, {
+    fetch(`/api/StockRequests/forward?id=${id}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     })

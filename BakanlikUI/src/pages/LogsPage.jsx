@@ -5,7 +5,7 @@ function LogsPage() {
 
   const fetchLogs = () => {
     const token = localStorage.getItem("token");
-    fetch("https://localhost:7198/getall", {
+    fetch("/getall", {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     })

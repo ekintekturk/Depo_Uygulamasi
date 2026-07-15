@@ -1,0 +1,13 @@
+# Bu Caddy sadece konteyner ici :80 dinler; TLS ve domain isleri
+# sunucudaki merkezi "edge" Caddy'nin gorevidir.
+:80 {
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
