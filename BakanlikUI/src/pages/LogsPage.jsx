@@ -1,30 +1,30 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 function LogsPage() {
   const [logs, setLogs] = useState([]);
-
-  const fetchLogs = () => {
-    const token = localStorage.getItem("token");
-    fetch("/api/StockMovements/getall", {
-      method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => {
-        console.log("Sunucu Yanıt Kodu:", res.status); // Yanıt geliyor mu? (200 olması lazım)
-        return res.json();
-      })
-      .then((result) => {
-        console.log("Backend'den Gelen Ham Veri:", result); // Veri ne formatta geliyor?
-        if (result && result.success) {
-          setLogs(result.data);
-        }
-      })
-      .catch((err) => console.error("Hata Oluştu:", err));
-  };
+  const [products, setProducts] = useState([]);
+  const [baslangic, setBaslangic] = useState("");
+  const [bitis, setBitis] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetchLogs();
+    // Hata durumunda sayfa patlamasin diye toleransli cekiyoruz
+    const guvenliCek = async (url, setter) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const result = await res.json();
+        if (result && result.success) setter(result.data);
+      } catch (err) {
+        console.error("Veri çekilemedi:", err);
+      }
+    };
+    guvenliCek("/api/StockMovements/getall", setLogs);
+    guvenliCek("/api/Products/getall", setProducts);
   }, []);
+
+  const urunAdi = (id) =>
+    products.find((p) => p.id === id)?.name || `Ürün #${id}`;
 
   const formatDate = (dateString) => {
     const options = {
@@ -37,57 +37,127 @@ function LogsPage() {
     return new Date(dateString).toLocaleDateString("tr-TR", options);
   };
 
+  // Tarih araligi + urun adi/aciklama aramasina gore filtre
+  const filtreliLoglar = logs.filter((log) => {
+    const tarih = new Date(log.movementDate);
+    if (baslangic && tarih < new Date(baslangic)) return false;
+    if (bitis) {
+      const bitisSonu = new Date(bitis);
+      bitisSonu.setHours(23, 59, 59);
+      if (tarih > bitisSonu) return false;
+    }
+    if (search) {
+      const metin =
+        `${urunAdi(log.productId)} ${log.description || ""}`.toLocaleLowerCase(
+          "tr",
+        );
+      if (!metin.includes(search.toLocaleLowerCase("tr"))) return false;
+    }
+    return true;
+  });
+
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
         <i className="bi bi-archive me-2"></i>TİF Sistem İşlem Geçmişi
       </h3>
-      <div className="card shadow-sm border-secondary">
-        <div className="card-header bg-secondary text-white fw-bold">
-          Hareket Logları
+      <div className="card shadow-sm">
+        <div className="p-3 border-bottom">
+          <div className="row g-2 align-items-end">
+            <div className="col-12 col-md-4">
+              <div className="input-group">
+                <span className="input-group-text bg-white border-end-0">
+                  <i className="bi bi-search text-muted"></i>
+                </span>
+                <input
+                  type="text"
+                  className="form-control border-start-0"
+                  placeholder="Ürün veya açıklama ara..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <label className="form-label small text-secondary mb-1">
+                Başlangıç
+              </label>
+              <input
+                type="date"
+                className="form-control"
+                value={baslangic}
+                onChange={(e) => setBaslangic(e.target.value)}
+              />
+            </div>
+            <div className="col-6 col-md-3">
+              <label className="form-label small text-secondary mb-1">
+                Bitiş
+              </label>
+              <input
+                type="date"
+                className="form-control"
+                value={bitis}
+                onChange={(e) => setBitis(e.target.value)}
+              />
+            </div>
+            <div className="col-12 col-md-2">
+              <button
+                className="btn btn-outline-secondary w-100"
+                onClick={() => {
+                  setBaslangic("");
+                  setBitis("");
+                  setSearch("");
+                }}
+              >
+                Temizle
+              </button>
+            </div>
+          </div>
         </div>
         <div
           className="table-responsive"
           style={{ maxHeight: "600px", overflowY: "auto" }}
         >
-          <table className="table table-sm table-hover mb-0">
+          <table className="table table-sm table-hover mb-0 align-middle">
             <thead
               className="table-light"
               style={{ position: "sticky", top: 0, zIndex: 1 }}
             >
               <tr>
-                <th>Tarih</th>
+                <th className="ps-3">Tarih</th>
                 <th>Tipi</th>
-                <th>Ürün ID</th>
+                <th>Ürün</th>
                 <th>Miktar</th>
                 <th>Açıklama</th>
               </tr>
             </thead>
             <tbody>
-              {logs.length > 0 ? (
-                logs.map((log) => (
+              {filtreliLoglar.length > 0 ? (
+                filtreliLoglar.map((log) => (
                   <tr key={log.id}>
-                    <td className="text-muted small">
+                    <td className="text-muted small ps-3">
                       {formatDate(log.movementDate)}
                     </td>
                     <td>
                       <span
-                        className={`badge ${log.movementType === "Çıkış" ? "bg-danger" : "bg-primary"}`}
+                        className={`badge ${log.movementType === "Çıkış" ? "bg-danger" : "bg-success"}`}
                       >
                         {log.movementType}
                       </span>
                     </td>
-                    <td>#{log.productId}</td>
+                    <td className="fw-semibold">{urunAdi(log.productId)}</td>
                     <td>
                       <strong>{log.quantity}</strong>
                     </td>
-                    <td className="small">{log.description}</td>
+                    <td className="small text-muted">{log.description}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="text-center text-muted py-3">
-                    Kayıt bulunamadı.
+                  <td colSpan="5" className="text-center text-muted py-4">
+                    {logs.length > 0
+                      ? "Filtrelere uyan kayıt bulunamadı."
+                      : "Henüz işlem kaydı yok."}
                   </td>
                 </tr>
               )}

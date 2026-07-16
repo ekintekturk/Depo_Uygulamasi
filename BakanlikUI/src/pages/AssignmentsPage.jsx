@@ -3,6 +3,10 @@ import toast from "react-hot-toast";
 
 function AssignmentsPage({ userRole }) {
   const [assignments, setAssignments] = useState([]);
+  const [products, setProducts] = useState([]);
+
+  const urunAdi = (id) =>
+    products.find((p) => p.id === id)?.name || `Ürün #${id}`;
   const fetchMyAssignments = () => {
     const token = localStorage.getItem("token");
     fetch("/api/Assignments/getmyassignments", {
@@ -24,6 +28,13 @@ function AssignmentsPage({ userRole }) {
   };
   useEffect(() => {
     fetchMyAssignments();
+    // Urun adlarini gostermek icin (toleransli)
+    fetch("/api/Products/getall")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((result) => {
+        if (result && result.success) setProducts(result.data);
+      })
+      .catch(() => {});
   }, []);
 
   const handleReturn = (assignmentId) => {
@@ -68,7 +79,7 @@ function AssignmentsPage({ userRole }) {
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        🛡️ Üzerimdeki Zimmetler
+        <i className="bi bi-shield-check me-2"></i>Üzerimdeki Zimmetler
       </h3>
 
       <div className="card shadow-sm border-info">
@@ -80,7 +91,7 @@ function AssignmentsPage({ userRole }) {
             <thead className="table-light">
               <tr>
                 <th>Zimmet ID</th>
-                <th>Ürün Kodu</th>
+                <th>Demirbaş</th>
                 <th>Seri Numarası</th>
                 <th>Zimmet Tarihi</th>
                 <th>Durum</th>
@@ -91,7 +102,7 @@ function AssignmentsPage({ userRole }) {
               {assignments.map((a) => (
                 <tr key={a.id}>
                   <td>#{a.id}</td>
-                  <td className="fw-bold">{a.productId}</td>
+                  <td className="fw-semibold">{urunAdi(a.productId)}</td>
                   <td>
                     <span className="text-muted">
                       {a.serialNumber || "Yok"}
@@ -112,7 +123,7 @@ function AssignmentsPage({ userRole }) {
                         onClick={() => handleReturn(a.id)}
                         className="btn btn-sm btn-outline-danger fw-bold"
                       >
-                        ↩️ İade Et
+                        <i className="bi bi-arrow-return-left me-1"></i>İade Et
                       </button>
                     ) : (
                       <span className="text-muted small">

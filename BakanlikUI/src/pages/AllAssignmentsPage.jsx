@@ -3,6 +3,23 @@ import toast from "react-hot-toast";
 
 function AllAssignmentsPage({ userRole }) {
   const [allAssignments, setAllAssignments] = useState([]);
+  const [personnel, setPersonnel] = useState([]);
+  const [products, setProducts] = useState([]);
+
+  // Isim eslemeleri icin toleransli veri cekme
+  const guvenliCek = (url, setter) => {
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((result) => {
+        if (result && result.success) setter(result.data);
+      })
+      .catch(() => {});
+  };
+
+  const personelAdi = (id) =>
+    personnel.find((p) => p.id === id)?.fullName || `Personel #${id}`;
+  const urunAdi = (id) =>
+    products.find((p) => p.id === id)?.name || `Ürün #${id}`;
 
   // 1. DÜZELTME: Fetch işlemini bir fonksiyonun içine sardık
   const fetchAllAssignments = () => {
@@ -28,6 +45,8 @@ function AllAssignmentsPage({ userRole }) {
   // 2. DÜZELTME: useEffect ve return artık AllAssignmentsPage fonksiyonunun İÇİNDE!
   useEffect(() => {
     fetchAllAssignments();
+    guvenliCek("/api/Users/getall", setPersonnel);
+    guvenliCek("/api/Products/getall", setProducts);
   }, []);
 
   const formatDate = (dateString) => {
@@ -50,17 +69,18 @@ function AllAssignmentsPage({ userRole }) {
     // excelin en üstündeki başlıklar
     const headers = [
       "Zimmet ID",
-      "Personel ID",
-      "Ürün Kodu",
+      "Personel",
+      "Demirbas",
       "Seri No",
       "Verilis Tarihi",
       "Iade Tarihi",
       "Durum",
     ];
+    // Urun adlarinda virgul olabilir; alanlari tirnak icine aliyoruz
     const rows = allAssignments.map((a) => [
       a.id,
-      a.userId,
-      a.productId,
+      `"${personelAdi(a.userId)}"`,
+      `"${urunAdi(a.productId)}"`,
       a.serialNumber || "Yok",
       formatDate(a.assignedDate),
       formatDate(a.returnDate),
@@ -116,8 +136,8 @@ function AllAssignmentsPage({ userRole }) {
   </div>
   <table>
     <tr><td>Zimmet Numarası</td><td>#${a.id}</td></tr>
-    <tr><td>Personel Sicil No</td><td>${a.userId}</td></tr>
-    <tr><td>Ürün Kodu</td><td>${a.productId}</td></tr>
+    <tr><td>Teslim Alan Personel</td><td>${personelAdi(a.userId)} (Sicil: ${a.userId})</td></tr>
+    <tr><td>Demirbaş</td><td>${urunAdi(a.productId)}</td></tr>
     <tr><td>Seri Numarası</td><td>${a.serialNumber || "Belirtilmemiş"}</td></tr>
     <tr><td>Veriliş Tarihi</td><td>${formatDate(a.assignedDate)}</td></tr>
     <tr><td>İade Tarihi</td><td>${a.returnDate ? formatDate(a.returnDate) : "—"}</td></tr>
@@ -159,8 +179,8 @@ function AllAssignmentsPage({ userRole }) {
             <thead className="table-light">
               <tr>
                 <th>Zimmet ID</th>
-                <th>Personel ID</th>
-                <th>Ürün Kodu</th>
+                <th>Personel</th>
+                <th>Demirbaş</th>
                 <th>Seri No</th>
                 <th>Veriliş Tarihi</th>
                 <th>İade Tarihi</th>
@@ -173,11 +193,12 @@ function AllAssignmentsPage({ userRole }) {
                 <tr key={a.id}>
                   <td>#{a.id}</td>
                   <td>
-                    <span className="badge bg-primary fs-6">
-                      Personel: {a.userId}
+                    <span className="badge bg-primary">
+                      <i className="bi bi-person me-1"></i>
+                      {personelAdi(a.userId)}
                     </span>
                   </td>
-                  <td className="fw-bold">{a.productId}</td>
+                  <td className="fw-semibold">{urunAdi(a.productId)}</td>
                   <td>
                     <span className="text-muted">
                       {a.serialNumber || "Yok"}

@@ -3,6 +3,13 @@ import toast from "react-hot-toast";
 
 function RequestsPage({ userRole }) {
   const [requests, setRequests] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [personnel, setPersonnel] = useState([]);
+
+  const urunAdi = (id) =>
+    products.find((p) => p.id === id)?.name || `Ürün #${id}`;
+  const personelAdi = (id) =>
+    personnel.find((p) => p.id === id)?.fullName || `Personel #${id}`;
 
   const fetchRequests = () => {
     const token = localStorage.getItem("token");
@@ -18,6 +25,17 @@ function RequestsPage({ userRole }) {
 
   useEffect(() => {
     fetchRequests();
+    // Isim eslemeleri (toleransli)
+    const guvenliCek = (url, setter) => {
+      fetch(url)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((result) => {
+          if (result && result.success) setter(result.data);
+        })
+        .catch(() => {});
+    };
+    guvenliCek("/api/Products/getall", setProducts);
+    guvenliCek("/api/Users/getall", setPersonnel);
   }, []);
 
   const handleApprove = (id) => {
@@ -94,9 +112,17 @@ function RequestsPage({ userRole }) {
               <tr key={req.id}>
                 <td>#{req.id}</td>
                 <td>
-                  Ürün: {req.productId} <br />
+                  <span className="fw-semibold">
+                    {urunAdi(req.productId)}
+                  </span>{" "}
+                  <br />
                   <small className="text-danger fw-bold">
                     {req.quantity} Adet İsteniyor
+                  </small>
+                  <br />
+                  <small className="text-muted">
+                    <i className="bi bi-person me-1"></i>
+                    {personelAdi(req.targetPersonnelId)}
                   </small>
                 </td>
                 <td>{req.note || "-"}</td>
