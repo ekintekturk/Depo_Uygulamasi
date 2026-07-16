@@ -28,7 +28,11 @@ namespace Business.Kurallar
             "orospu", "oruspu", "kahpe", "kaltak", "surtuk", "sürtük",
             "pezevenk", "gavat", "yavsak", "ibne", "pic",
             "yarak", "yarrak", "yaraq",
-            "sikt", "sike", "sikis", "sikm", "sikiy", "sikil",
+            // sik* ailesi BILEREK dar tutuldu: Turkce karaktersiz (ASCII) yazimda
+            // "sikisti" (sıkıştı), "sikici" (sıkıcı), "sikinti" (sıkıntı), "sikti" (sıktı)
+            // gibi cok yaygin masum kelimeler bu koklerle cakisiyor. Sadece ASCII'de bile
+            // neredeyse hep kufur olan bicimler listede:
+            "siktir", "sikey", "siker", "sikik", "sikko",
             "godos", "gotver", "dallama", "dangalak", "gerizekal", "serefsiz", "pust"
         };
 
