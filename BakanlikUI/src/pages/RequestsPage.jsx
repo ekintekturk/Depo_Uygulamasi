@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
+import OnayModal from "../components/OnayModal";
 
 function RequestsPage({ userRole }) {
   const [requests, setRequests] = useState([]);
@@ -9,6 +10,7 @@ function RequestsPage({ userRole }) {
   const BOYUT = 10;
   const [redModal, setRedModal] = useState(null); // reddedilecek talep id'si
   const [redSebep, setRedSebep] = useState("");
+  const [onay, setOnay] = useState(null); // onaylama/sevk onay modali
   const [products, setProducts] = useState([]);
   const [personnel, setPersonnel] = useState([]);
 
@@ -45,10 +47,6 @@ function RequestsPage({ userRole }) {
   }, []);
 
   const handleApprove = (id) => {
-    if (
-      !window.confirm("Bu talebi onaylamak ve stoktan düşmek istiyor musunuz?")
-    )
-      return;
     const token = localStorage.getItem("token");
     fetch(`/api/StockRequests/approve?id=${id}`, {
       method: "POST",
@@ -104,7 +102,6 @@ function RequestsPage({ userRole }) {
   });
 
   const handleForward = (id) => {
-    if (!window.confirm("Admine sevk etmek istiyor musunuz?")) return;
     const token = localStorage.getItem("token");
     fetch(`/api/StockRequests/forward?id=${id}`, {
       method: "POST",
@@ -189,12 +186,26 @@ function RequestsPage({ userRole }) {
                   {req.status === -1 && (
                     <span className="badge bg-danger">Reddedildi</span>
                   )}
+                  {req.status === -2 && (
+                    <span className="badge bg-dark-subtle text-dark">
+                      İptal Edildi
+                    </span>
+                  )}
                 </td>
                 <td>
                   {req.status === 0 && userRole === "Supervisor" && (
                     <div className="btn-group">
                       <button
-                        onClick={() => handleForward(req.id)}
+                        onClick={() =>
+                          setOnay({
+                            baslik: "Admine Sevk Et",
+                            mesaj: `#${req.id} numaralı talep depo onayı için Admin birimine sevk edilecek.`,
+                            buton: "Sevk Et",
+                            renk: "info",
+                            ikon: "bi-arrow-right-circle",
+                            aksiyon: () => handleForward(req.id),
+                          })
+                        }
                         className="btn btn-sm btn-info"
                       >
                         Sevk Et
@@ -210,7 +221,16 @@ function RequestsPage({ userRole }) {
                   {req.status === 2 && userRole === "Admin" && (
                     <div className="btn-group">
                       <button
-                        onClick={() => handleApprove(req.id)}
+                        onClick={() =>
+                          setOnay({
+                            baslik: "Talebi Onayla",
+                            mesaj: `${urunAdi(req.productId)} (${req.quantity} adet) stoktan düşülüp ${personelAdi(req.targetPersonnelId)} adlı personele teslim edilecek.`,
+                            buton: "Onayla ve Teslim Et",
+                            renk: "success",
+                            ikon: "bi-check-circle",
+                            aksiyon: () => handleApprove(req.id),
+                          })
+                        }
                         className="btn btn-sm btn-success"
                       >
                         Onayla
@@ -244,6 +264,8 @@ function RequestsPage({ userRole }) {
           onSayfa={setSayfa}
         />
       </div>
+
+      <OnayModal ayar={onay} onKapat={() => setOnay(null)} />
 
       {/* RED SEBEBI MODALI */}
       {redModal && (

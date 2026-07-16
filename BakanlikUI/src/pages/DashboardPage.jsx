@@ -80,6 +80,7 @@ function DashboardPage() {
     { name: "Admin Bekliyor", value: durumSay(2), renk: "#38bdf8" },
     { name: "Onaylandı", value: durumSay(1), renk: "#22c55e" },
     { name: "Reddedildi", value: durumSay(-1), renk: "#ef4444" },
+    { name: "İptal Edildi", value: durumSay(-2), renk: "#cbd5e1" },
   ].filter((d) => d.value > 0);
 
   if (loading) {

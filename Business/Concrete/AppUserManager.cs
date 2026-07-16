@@ -123,6 +123,25 @@ namespace Business.Concrete
                 : "Personel bilgileri güncellendi ve hesap pasifleştirildi (giriş yapamaz).");
         }
 
+        // Admin'in sifresini unutan personele yeni gecici sifre belirlemesi.
+        // Personel sonra Hesabim > Sifre Degistir ile kendi sifresini secer.
+        public IResult ResetPassword(ResetPasswordDto dto)
+        {
+            var user = _appUserDal.Get(u => u.Id == dto.UserId);
+            if (user == null)
+                return new ErrorResult("Personel bulunamadı.");
+
+            if (string.IsNullOrWhiteSpace(dto.NewPassword) || dto.NewPassword.Length < 6)
+                return new ErrorResult("Yeni şifre en az 6 karakter olmalıdır.");
+
+            HashingHelper.CreatePasswordHash(dto.NewPassword, out var hash, out var salt);
+            user.PasswordHash = hash;
+            user.PasswordSalt = salt;
+            _appUserDal.Update(user);
+
+            return new SuccessResult($"{user.FullName} için yeni geçici şifre belirlendi. Personel ilk girişte Hesabım'dan değiştirebilir.");
+        }
+
         public void Add(AppUser appUser)
         {
             _appUserDal.Add(appUser);

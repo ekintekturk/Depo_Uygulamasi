@@ -16,11 +16,22 @@ namespace Business.Concrete
 
         private readonly IProductDal _productDal;
         private readonly IStockMovementService _stockMovementService;
+        private readonly IAssignmentDal _assignmentDal;
+        private readonly IStockRequestDal _stockRequestDal;
+        private readonly IStockMovementDal _stockMovementDal;
 
-        public ProductManager(IProductDal productDal, IStockMovementService stockMovementService)
+        public ProductManager(
+            IProductDal productDal,
+            IStockMovementService stockMovementService,
+            IAssignmentDal assignmentDal,
+            IStockRequestDal stockRequestDal,
+            IStockMovementDal stockMovementDal)
         {
             _productDal = productDal;
             _stockMovementService = stockMovementService;
+            _assignmentDal = assignmentDal;
+            _stockRequestDal = stockRequestDal;
+            _stockMovementDal = stockMovementDal;
         }
 
         // Ad/seri no alanlarinin ortak denetimi (ekleme ve guncellemede ayni kurallar)
@@ -74,6 +85,22 @@ namespace Business.Concrete
 
         public IResult Delete(Product product)
         {
+            // Kayit koruması: gecmisi olan urun silinirse zimmet/talep/TIF ekranlari
+            // "Ürün #7" gibi anlamsiz ID'lere doner ve resmi kayit izi kaybolur.
+            var aktifZimmet = _assignmentDal.GetAll(a => a.ProductId == product.Id && a.IsActive);
+            if (aktifZimmet.Count > 0)
+            {
+                return new ErrorResult($"Bu ürünün {aktifZimmet.Count} aktif zimmeti var; önce iade alınmalı.");
+            }
+
+            var talepVar = _stockRequestDal.GetAll(r => r.ProductId == product.Id).Count > 0;
+            var tifVar = _stockMovementDal.GetAll(m => m.ProductId == product.Id).Count > 0;
+            var eskiZimmetVar = _assignmentDal.GetAll(a => a.ProductId == product.Id).Count > 0;
+            if (talepVar || tifVar || eskiZimmetVar)
+            {
+                return new ErrorResult("Bu ürünün talep/zimmet/TİF geçmişi var; kayıt bütünlüğü için silinemez. Kullanım dışıysa stoğunu 0'a çekebilirsiniz.");
+            }
+
             _productDal.Delete(product);
             return new SuccessResult("Ürün başarıyla silindi.");
         }

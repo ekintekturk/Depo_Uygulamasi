@@ -7,6 +7,8 @@ function PersonnelPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editData, setEditData] = useState(null); // duzenleme modali
+  const [sifreModal, setSifreModal] = useState(null); // sifre sifirlama modali
+  const [yeniSifre, setYeniSifre] = useState("");
   const [sayfa, setSayfa] = useState(1);
   const BOYUT = 10;
   const [formData, setFormData] = useState({
@@ -107,6 +109,28 @@ function PersonnelPage() {
         }
       })
       .catch(() => toast.error("Personel güncellenirken bir hata oluştu."));
+  };
+
+  // Sifresini unutan personele yeni gecici sifre belirleme (yalnizca Admin).
+  // Personel sonra Hesabim > Sifre Degistir ile kendi sifresini secer.
+  const handleSifreSifirla = (e) => {
+    e.preventDefault();
+    fetch("/api/Users/resetpassword", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: sifreModal.id, newPassword: yeniSifre }),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          setSifreModal(null);
+          setYeniSifre("");
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("Şifre sıfırlanırken bir hata oluştu."));
   };
 
   return (
@@ -255,18 +279,30 @@ function PersonnelPage() {
                       )}
                     </td>
                     <td>
-                      <button
-                        onClick={() =>
-                          setEditData({
-                            ...p,
-                            supervisorId: p.supervisorId || "",
-                          })
-                        }
-                        className="btn btn-sm btn-outline-primary"
-                        title="Düzenle"
-                      >
-                        <i className="bi bi-pencil"></i>
-                      </button>
+                      <div className="btn-group">
+                        <button
+                          onClick={() =>
+                            setEditData({
+                              ...p,
+                              supervisorId: p.supervisorId || "",
+                            })
+                          }
+                          className="btn btn-sm btn-outline-primary"
+                          title="Düzenle"
+                        >
+                          <i className="bi bi-pencil"></i>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setYeniSifre("");
+                            setSifreModal(p);
+                          }}
+                          className="btn btn-sm btn-outline-warning"
+                          title="Şifre sıfırla (yeni geçici şifre belirle)"
+                        >
+                          <i className="bi bi-key"></i>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -279,6 +315,67 @@ function PersonnelPage() {
             boyut={BOYUT}
             onSayfa={setSayfa}
           />
+        </div>
+      )}
+
+      {/* SIFRE SIFIRLAMA MODALI */}
+      {sifreModal && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setSifreModal(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-key text-warning me-2"></i>
+                  Şifre Sıfırla — {sifreModal.fullName}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setSifreModal(null)}
+                ></button>
+              </div>
+              <form onSubmit={handleSifreSifirla}>
+                <div className="modal-body">
+                  <p className="text-muted small">
+                    Şifresini unutan personel için yeni bir geçici şifre
+                    belirleyin. Personel giriş yaptıktan sonra "Hesabım"
+                    sayfasından kendi şifresini seçmelidir.
+                  </p>
+                  <label className="form-label small fw-bold text-secondary">
+                    Yeni Geçici Şifre
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="En az 6 karakter"
+                    required
+                    minLength={6}
+                    value={yeniSifre}
+                    onChange={(e) => setYeniSifre(e.target.value)}
+                  />
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setSifreModal(null)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-warning">
+                    <i className="bi bi-key me-1"></i>Şifreyi Sıfırla
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         </div>
       )}
 

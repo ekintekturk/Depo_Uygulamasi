@@ -177,7 +177,33 @@ namespace Business.Concrete
             return new SuccessResult("Talep onaylandı ve malzemeler stoktan düştü");
 
         }
-        // Reddetme metodu 
+        // Talep sahibinin YANLIS actigi bekleyen talebi geri cekmesi.
+        // Guvenlik: yalnizca talebin sahibi (TargetPersonnelId) iptal edebilir;
+        // sonuclanmis (onayli/red) talep iptal edilemez. Status=-2 = Iptal Edildi.
+        public IResult Cancel(int requestId, int userId)
+        {
+            var request = _stockRequestDal.Get(r => r.Id == requestId);
+            if (request == null) return new ErrorResult("Talep bulunamadı!");
+
+            if (request.TargetPersonnelId != userId)
+            {
+                return new ErrorResult("Sadece kendi talebinizi iptal edebilirsiniz.");
+            }
+            if (request.Status != 0 && request.Status != 2)
+            {
+                return new ErrorResult("Sonuçlanmış talep iptal edilemez.");
+            }
+
+            request.Status = -2; // Iptal Edildi
+            request.Note = string.IsNullOrWhiteSpace(request.Note)
+                ? "Talep sahibi tarafından iptal edildi."
+                : $"{request.Note} | Talep sahibi tarafından iptal edildi.";
+            _stockRequestDal.Update(request);
+
+            return new SuccessResult("Talebiniz iptal edildi.");
+        }
+
+        // Reddetme metodu
         public IResult Reject(int requestId, string rejectReason)
         {
             var request = _stockRequestDal.Get(r => r.Id == requestId);

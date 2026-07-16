@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import OnayModal from "../components/OnayModal";
 
 function AssignmentsPage({ userRole }) {
   const [assignments, setAssignments] = useState([]);
   const [products, setProducts] = useState([]);
+  const [onay, setOnay] = useState(null); // iade onay modali
 
   const urunAdi = (id) =>
     products.find((p) => p.id === id)?.name || `Ürün #${id}`;
@@ -38,11 +40,6 @@ function AssignmentsPage({ userRole }) {
   }, []);
 
   const handleReturn = (assignmentId) => {
-    if (
-      !window.confirm("Bu cihazı depoya iade etmek istediğinize emin misiniz?")
-    )
-      return;
-
     const token = localStorage.getItem("token");
     fetch(
       `/api/Assignments/return?assignmentId=${assignmentId}`,
@@ -120,7 +117,16 @@ function AssignmentsPage({ userRole }) {
                     {/* EĞER ZİMMET AKTİFSE İADE BUTONUNU GÖSTER */}
                     {a.isActive ? (
                       <button
-                        onClick={() => handleReturn(a.id)}
+                        onClick={() =>
+                          setOnay({
+                            baslik: "Depoya İade Et",
+                            mesaj: `"${urunAdi(a.productId)}" üzerinizden düşülüp depo stoğuna geri eklenecek.`,
+                            buton: "İade Et",
+                            renk: "danger",
+                            ikon: "bi-arrow-return-left",
+                            aksiyon: () => handleReturn(a.id),
+                          })
+                        }
                         className="btn btn-sm btn-outline-danger fw-bold"
                       >
                         <i className="bi bi-arrow-return-left me-1"></i>İade Et
@@ -144,6 +150,8 @@ function AssignmentsPage({ userRole }) {
           </table></div>
         </div>
       </div>
+
+      <OnayModal ayar={onay} onKapat={() => setOnay(null)} />
     </div>
   );
 }

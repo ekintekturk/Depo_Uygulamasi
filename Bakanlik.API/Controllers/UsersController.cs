@@ -38,6 +38,16 @@ namespace Bakanlik.API.Controllers
             return BadRequest(result);
         }
 
+        // Sifre sifirlama (unutulan sifre icin yeni gecici sifre): sadece Admin
+        [HttpPost("resetpassword")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult ResetPassword(ResetPasswordDto dto)
+        {
+            var result = _appUserService.ResetPassword(dto);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
+        }
+
         // Personel duzenleme (ad, rol, amir, aktif/pasif): sadece Admin
         [HttpPost("update")]
         [Authorize(Roles = "Admin")]

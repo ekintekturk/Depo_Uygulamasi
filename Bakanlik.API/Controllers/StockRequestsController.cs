@@ -64,6 +64,22 @@ namespace Bakanlik.API.Controllers
             return BadRequest(result);
         }
 
+        // Talep sahibinin bekleyen talebini geri cekmesi (herkes SADECE kendininkini)
+        [HttpPost("cancel")]
+        [Authorize]
+        public IActionResult Cancel(int id)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null)
+            {
+                return Unauthorized("Kimlik doğrulanamadı, geçersiz bilet.");
+            }
+
+            var result = _stockRequestService.Cancel(id, int.Parse(userIdClaim.Value));
+            if (result.Success) { return Ok(result); }
+            return BadRequest(result);
+        }
+
         [HttpGet("getbysupervisor")]
         [Authorize(Roles = "Admin,Supervisor")]
         public IActionResult GetBySupervisor(int supervisorId)

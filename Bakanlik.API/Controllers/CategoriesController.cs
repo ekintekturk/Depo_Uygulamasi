@@ -34,5 +34,24 @@ namespace Bakanlik.API.Controllers
             if (result.Success) return Ok(result);
             return BadRequest(result);
         }
+
+        [HttpPost("update")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Update(Category category)
+        {
+            var result = _categoryService.Update(category);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
+        }
+
+        // Icinde urun olan kategori silinemez (servis katmani engeller)
+        [HttpPost("delete")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Delete(int id)
+        {
+            var result = _categoryService.Delete(id);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
+        }
     }
 }

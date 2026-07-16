@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
+import OnayModal from "../components/OnayModal";
 
 // "Taleplerim": personelin actigi taleplerin akibetini gordugu sayfa.
 // Talep Yonetimi'nden farki: SADECE kendi talepleri gelir (backend token'dan bulur)
@@ -10,27 +12,44 @@ function MyRequestsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sayfa, setSayfa] = useState(1);
+  const [onay, setOnay] = useState(null); // iptal onay modali
   const BOYUT = 10;
 
   const urunAdi = (id) =>
     products.find((p) => p.id === id)?.name || `Ürün #${id}`;
 
+  const guvenliCek = async (url, setter) => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const result = await res.json();
+      if (result && result.success) setter(result.data);
+    } catch {
+      /* sayfa patlamasin */
+    }
+  };
+
   useEffect(() => {
-    const guvenliCek = async (url, setter) => {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const result = await res.json();
-        if (result && result.success) setter(result.data);
-      } catch {
-        /* sayfa patlamasin */
-      }
-    };
     Promise.all([
       guvenliCek("/api/StockRequests/getmyrequests", setRequests),
       guvenliCek("/api/Products/getall", setProducts),
     ]).finally(() => setLoading(false));
   }, []);
+
+  // Bekleyen talebi geri cekme (backend yalnizca talebin sahibine izin verir)
+  const handleCancel = (id) => {
+    fetch(`/api/StockRequests/cancel?id=${id}`, { method: "POST" })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          guvenliCek("/api/StockRequests/getmyrequests", setRequests);
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("İptal sırasında bir hata oluştu."));
+  };
 
   const formatDate = (d) =>
     d
@@ -50,6 +69,8 @@ function MyRequestsPage() {
       return <span className="badge bg-info text-dark">Depo Onayı Bekliyor</span>;
     if (status === 1)
       return <span className="badge bg-success">Onaylandı · Teslim Edildi</span>;
+    if (status === -2)
+      return <span className="badge bg-dark-subtle text-dark">İptal Ettiniz</span>;
     return <span className="badge bg-danger">Reddedildi</span>;
   };
 
@@ -83,6 +104,7 @@ function MyRequestsPage() {
                 <th>Adet</th>
                 <th>Gerekçe / Not</th>
                 <th>Durum</th>
+                <th>İşlem</th>
               </tr>
             </thead>
             <tbody>
@@ -101,11 +123,30 @@ function MyRequestsPage() {
                     {r.note || "-"}
                   </td>
                   <td>{durumRozeti(r.status)}</td>
+                  <td>
+                    {(r.status === 0 || r.status === 2) && (
+                      <button
+                        className="btn btn-sm btn-outline-secondary"
+                        title="Talebi geri çek"
+                        onClick={() =>
+                          setOnay({
+                            baslik: "Talebi İptal Et",
+                            mesaj: `"${urunAdi(r.productId)}" talebiniz geri çekilecek. Gerekirse yeniden talep açabilirsiniz.`,
+                            buton: "Talebi İptal Et",
+                            ikon: "bi-x-circle",
+                            aksiyon: () => handleCancel(r.id),
+                          })
+                        }
+                      >
+                        <i className="bi bi-x-circle me-1"></i>İptal
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
               {requests.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="text-center text-muted py-5">
+                  <td colSpan="6" className="text-center text-muted py-5">
                     <i className="bi bi-inbox fs-2 d-block mb-2"></i>
                     Henüz hiç talep oluşturmadınız.
                     <br />
@@ -134,6 +175,8 @@ function MyRequestsPage() {
           eklenir.
         </p>
       )}
+
+      <OnayModal ayar={onay} onKapat={() => setOnay(null)} />
     </div>
   );
 }

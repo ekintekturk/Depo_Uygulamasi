@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import OnayModal from "../components/OnayModal";
 
 function CategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ name: "", description: "" });
+  const [editData, setEditData] = useState(null); // duzenleme modali
+  const [onay, setOnay] = useState(null); // silme onayi
 
   const fetchCategories = () => {
     fetch("/api/Categories/getall")
@@ -40,6 +43,41 @@ function CategoriesPage() {
         }
       })
       .catch(() => toast.error("Kategori eklenirken bir hata oluştu."));
+  };
+
+  const handleUpdateSubmit = (e) => {
+    e.preventDefault();
+    fetch("/api/Categories/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editData),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          setEditData(null);
+          fetchCategories();
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("Kategori güncellenirken bir hata oluştu."));
+  };
+
+  // Icinde urun olan kategoriyi backend zaten engeller; mesaji kullaniciya gosteririz
+  const handleDelete = (id) => {
+    fetch(`/api/Categories/delete?id=${id}`, { method: "POST" })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          fetchCategories();
+        } else {
+          toast.error(result.message);
+        }
+      })
+      .catch(() => toast.error("Kategori silinirken bir hata oluştu."));
   };
 
   return (
@@ -113,6 +151,7 @@ function CategoriesPage() {
                   <th className="ps-3">#</th>
                   <th>Kategori Adı</th>
                   <th>Açıklama</th>
+                  <th>İşlem</th>
                 </tr>
               </thead>
               <tbody>
@@ -121,11 +160,37 @@ function CategoriesPage() {
                     <td className="ps-3 text-muted">{i + 1}</td>
                     <td className="fw-semibold">{c.name}</td>
                     <td className="text-muted">{c.description || "-"}</td>
+                    <td>
+                      <div className="btn-group">
+                        <button
+                          onClick={() => setEditData({ ...c })}
+                          className="btn btn-sm btn-outline-primary"
+                          title="Düzenle"
+                        >
+                          <i className="bi bi-pencil"></i>
+                        </button>
+                        <button
+                          onClick={() =>
+                            setOnay({
+                              baslik: "Kategoriyi Sil",
+                              mesaj: `"${c.name}" silinecek. (İçinde ürün olan kategori silinemez.)`,
+                              buton: "Evet, Sil",
+                              ikon: "bi-trash",
+                              aksiyon: () => handleDelete(c.id),
+                            })
+                          }
+                          className="btn btn-sm btn-outline-danger"
+                          title="Sil"
+                        >
+                          <i className="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
                 {categories.length === 0 && (
                   <tr>
-                    <td colSpan="3" className="text-center py-4 text-muted">
+                    <td colSpan="4" className="text-center py-4 text-muted">
                       Henüz kategori tanımlanmamış. İlk kategoriyi yukarıdan
                       ekleyebilirsiniz.
                     </td>
@@ -136,6 +201,72 @@ function CategoriesPage() {
           </div>
         </div>
       )}
+
+      {/* KATEGORI DUZENLEME MODALI */}
+      {editData && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setEditData(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-pencil-square me-2"></i>Kategoriyi Düzenle
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setEditData(null)}
+                ></button>
+              </div>
+              <form onSubmit={handleUpdateSubmit}>
+                <div className="modal-body">
+                  <label className="form-label small fw-bold text-secondary">
+                    Kategori Adı
+                  </label>
+                  <input
+                    className="form-control mb-2"
+                    required
+                    value={editData.name}
+                    onChange={(e) =>
+                      setEditData({ ...editData, name: e.target.value })
+                    }
+                  />
+                  <label className="form-label small fw-bold text-secondary">
+                    Açıklama
+                  </label>
+                  <input
+                    className="form-control"
+                    value={editData.description || ""}
+                    onChange={(e) =>
+                      setEditData({ ...editData, description: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setEditData(null)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Değişiklikleri Kaydet
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <OnayModal ayar={onay} onKapat={() => setOnay(null)} />
     </div>
   );
 }

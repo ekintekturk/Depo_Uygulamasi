@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
+import OnayModal from "../components/OnayModal";
 
 function ProductsPage({ userRole }) {
   const [products, setProducts] = useState([]);
@@ -9,6 +10,7 @@ function ProductsPage({ userRole }) {
   const [editData, setEditData] = useState(null); // duzenleme modali
   const [stokModal, setStokModal] = useState(null); // stok girisi (mal kabul) modali
   const [stokData, setStokData] = useState({ quantity: 1, note: "" });
+  const [onay, setOnay] = useState(null); // silme onay modali
   const [sayfa, setSayfa] = useState(1);
   const SAYFA_BOYUTU = 8;
 
@@ -132,7 +134,6 @@ function ProductsPage({ userRole }) {
   };
 
   const handleDelete = (id) => {
-    if (!window.confirm("Bu ürünü silmek istediğinize emin misiniz?")) return;
     const token = localStorage.getItem("token");
     fetch(`/api/Products/delete?id=${id}`, {
       method: "POST",
@@ -146,6 +147,9 @@ function ProductsPage({ userRole }) {
         if (result && result.success) {
           toast.success(result.message);
           fetchProducts();
+        } else if (result) {
+          // Or. gecmisi olan urunun silinmesi backend tarafindan engellenir
+          toast.error(result.message);
         }
       });
   };
@@ -432,7 +436,15 @@ function ProductsPage({ userRole }) {
                           <i className="bi bi-pencil"></i>
                         </button>
                         <button
-                          onClick={() => handleDelete(p.id)}
+                          onClick={() =>
+                            setOnay({
+                              baslik: "Ürünü Sil",
+                              mesaj: `"${p.name}" kalıcı olarak silinecek. (Zimmet/talep/TİF geçmişi olan ürünler kayıt bütünlüğü için silinemez.)`,
+                              buton: "Evet, Sil",
+                              ikon: "bi-trash",
+                              aksiyon: () => handleDelete(p.id),
+                            })
+                          }
                           className="btn btn-sm btn-outline-danger"
                           title="Sil"
                         >
@@ -466,6 +478,8 @@ function ProductsPage({ userRole }) {
           />
         </div>
       </div>
+
+      <OnayModal ayar={onay} onKapat={() => setOnay(null)} />
 
       {/* STOK GIRISI (MAL KABUL) MODALI */}
       {stokModal && (

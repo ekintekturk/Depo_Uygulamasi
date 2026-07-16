@@ -17,5 +17,6 @@ namespace Business.Abstract
         IDataResult<List<PersonnelDto>> GetAllPersonnel();
         IResult AddPersonnel(PersonnelForCreateDto dto);
         IResult UpdatePersonnel(PersonnelForUpdateDto dto, int requesterId);
+        IResult ResetPassword(ResetPasswordDto dto);
     }
 }

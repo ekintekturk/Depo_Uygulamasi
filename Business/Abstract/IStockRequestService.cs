@@ -17,5 +17,7 @@ namespace Business.Abstract
         //İş kuralı gerektiren özet metotlar :D
         IResult Approve(int requestId);
         IResult Reject(int requestId, string rejectReason);
+        // Talep sahibinin bekleyen talebini geri cekmesi (Status=-2)
+        IResult Cancel(int requestId, int userId);
     }
 }
