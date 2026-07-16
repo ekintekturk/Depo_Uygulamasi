@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import Sayfalama, { dilimle } from "../components/Sayfalama";
 
 function RequestsPage({ userRole }) {
   const [requests, setRequests] = useState([]);
   const [filtre, setFiltre] = useState("hepsi");
+  const [sayfa, setSayfa] = useState(1);
+  const BOYUT = 10;
   const [redModal, setRedModal] = useState(null); // reddedilecek talep id'si
   const [redSebep, setRedSebep] = useState("");
   const [products, setProducts] = useState([]);
@@ -129,7 +132,10 @@ function RequestsPage({ userRole }) {
             <button
               key={f.k}
               className={`btn btn-sm ${filtre === f.k ? "btn-primary" : "btn-outline-secondary"}`}
-              onClick={() => setFiltre(f.k)}
+              onClick={() => {
+                setFiltre(f.k);
+                setSayfa(1); // filtre degisince ilk sayfaya don
+              }}
             >
               {f.ad}
             </button>
@@ -147,7 +153,7 @@ function RequestsPage({ userRole }) {
             </tr>
           </thead>
           <tbody>
-            {filtreliTalepler.map((req) => (
+            {dilimle(filtreliTalepler, sayfa, BOYUT).map((req) => (
               <tr key={req.id}>
                 <td>#{req.id}</td>
                 <td className="small text-muted">
@@ -231,6 +237,12 @@ function RequestsPage({ userRole }) {
             )}
           </tbody>
         </table></div>
+        <Sayfalama
+          toplam={filtreliTalepler.length}
+          sayfa={sayfa}
+          boyut={BOYUT}
+          onSayfa={setSayfa}
+        />
       </div>
 
       {/* RED SEBEBI MODALI */}

@@ -19,6 +19,7 @@ import DashboardPage from "./pages/DashboardPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import PersonnelPage from "./pages/PersonnelPage";
 import ProfilePage from "./pages/ProfilePage";
+import MyRequestsPage from "./pages/MyRequestsPage";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
@@ -101,6 +102,9 @@ function App() {
                 path="/my-assignments"
                 element={<AssignmentsPage userRole={role} />}
               />
+
+              {/* Herkes kendi taleplerinin akibetini gorebilir */}
+              <Route path="/my-requests" element={<MyRequestsPage />} />
 
               {/* SADECE YETKİLİLERİN GÖRECEĞİ ROTALAR */}
               <Route

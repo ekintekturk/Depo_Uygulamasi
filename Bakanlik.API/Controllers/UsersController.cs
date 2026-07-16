@@ -2,6 +2,7 @@ using Business.Abstract;
 using Entities.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Bakanlik.API.Controllers
 {
@@ -33,6 +34,22 @@ namespace Bakanlik.API.Controllers
         public IActionResult Add(PersonnelForCreateDto dto)
         {
             var result = _appUserService.AddPersonnel(dto);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
+        }
+
+        // Personel duzenleme (ad, rol, amir, aktif/pasif): sadece Admin
+        [HttpPost("update")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Update(PersonnelForUpdateDto dto)
+        {
+            var idClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(idClaim, out var requesterId))
+            {
+                return Unauthorized("Oturum bilgisi çözülemedi.");
+            }
+
+            var result = _appUserService.UpdatePersonnel(dto, requesterId);
             if (result.Success) return Ok(result);
             return BadRequest(result);
         }

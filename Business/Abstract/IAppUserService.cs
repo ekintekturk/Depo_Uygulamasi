@@ -1,4 +1,4 @@
-﻿using Core.Utilities.Results;
+using Core.Utilities.Results;
 using Entities.Concrete;
 using Entities.DTO;
 using System.Collections.Generic;
@@ -16,5 +16,6 @@ namespace Business.Abstract
         // Personel yönetimi (hassas alan sızdırmayan DTO'larla)
         IDataResult<List<PersonnelDto>> GetAllPersonnel();
         IResult AddPersonnel(PersonnelForCreateDto dto);
+        IResult UpdatePersonnel(PersonnelForUpdateDto dto, int requesterId);
     }
 }

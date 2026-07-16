@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Sayfalama, { dilimle } from "../components/Sayfalama";
 
 function LogsPage() {
   const [logs, setLogs] = useState([]);
@@ -6,6 +7,8 @@ function LogsPage() {
   const [baslangic, setBaslangic] = useState("");
   const [bitis, setBitis] = useState("");
   const [search, setSearch] = useState("");
+  const [sayfa, setSayfa] = useState(1);
+  const BOYUT = 15;
 
   useEffect(() => {
     // Hata durumunda sayfa patlamasin diye toleransli cekiyoruz
@@ -74,7 +77,10 @@ function LogsPage() {
                   className="form-control border-start-0"
                   placeholder="Ürün veya açıklama ara..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setSayfa(1);
+                  }}
                 />
               </div>
             </div>
@@ -86,7 +92,10 @@ function LogsPage() {
                 type="date"
                 className="form-control"
                 value={baslangic}
-                onChange={(e) => setBaslangic(e.target.value)}
+                onChange={(e) => {
+                  setBaslangic(e.target.value);
+                  setSayfa(1);
+                }}
               />
             </div>
             <div className="col-6 col-md-3">
@@ -97,7 +106,10 @@ function LogsPage() {
                 type="date"
                 className="form-control"
                 value={bitis}
-                onChange={(e) => setBitis(e.target.value)}
+                onChange={(e) => {
+                  setBitis(e.target.value);
+                  setSayfa(1);
+                }}
               />
             </div>
             <div className="col-12 col-md-2">
@@ -107,6 +119,7 @@ function LogsPage() {
                   setBaslangic("");
                   setBitis("");
                   setSearch("");
+                  setSayfa(1);
                 }}
               >
                 Temizle
@@ -133,7 +146,7 @@ function LogsPage() {
             </thead>
             <tbody>
               {filtreliLoglar.length > 0 ? (
-                filtreliLoglar.map((log) => (
+                dilimle(filtreliLoglar, sayfa, BOYUT).map((log) => (
                   <tr key={log.id}>
                     <td className="text-muted small ps-3">
                       {formatDate(log.movementDate)}
@@ -164,6 +177,12 @@ function LogsPage() {
             </tbody>
           </table>
         </div>
+        <Sayfalama
+          toplam={filtreliLoglar.length}
+          sayfa={sayfa}
+          boyut={BOYUT}
+          onSayfa={setSayfa}
+        />
       </div>
     </div>
   );

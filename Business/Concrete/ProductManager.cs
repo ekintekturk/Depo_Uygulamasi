@@ -1,7 +1,9 @@
-﻿using Business.Abstract;
+using Business.Abstract;
+using Business.Kurallar;
 using Core.Utilities.Results;
 using DataAccess.Abstract;
 using Entities.Concrete;
+using Entities.DTO;
 using System.Collections.Generic;
 
 namespace Business.Concrete
@@ -13,23 +15,48 @@ namespace Business.Concrete
         // Yarın EfProductDal gider, DapperProductDal gelir, kodumuz bozulmaz.
 
         private readonly IProductDal _productDal;
+        private readonly IStockMovementService _stockMovementService;
 
-        public ProductManager(IProductDal productDal)
+        public ProductManager(IProductDal productDal, IStockMovementService stockMovementService)
         {
             _productDal = productDal;
+            _stockMovementService = stockMovementService;
+        }
+
+        // Ad/seri no alanlarinin ortak denetimi (ekleme ve guncellemede ayni kurallar)
+        private IResult UrunMetinleriniDenetle(Product product)
+        {
+            if (string.IsNullOrWhiteSpace(product.Name) || product.Name.Trim().Length < 2)
+            {
+                return new ErrorResult("Ürün ismi en az 2 karakter olmalıdır");
+            }
+            if (product.Name.Length > 100)
+            {
+                return new ErrorResult("Ürün ismi en fazla 100 karakter olabilir.");
+            }
+            var uygunsuz = MetinBekcisi.UygunsuzAlanBul(
+                ("Ürün adı", product.Name),
+                ("Seri no", product.SerialNumber));
+            if (uygunsuz != null)
+            {
+                return new ErrorResult($"{uygunsuz} alanında uygunsuz ifade tespit edildi. Lütfen düzeltin.");
+            }
+            return new SuccessResult();
         }
 
         public IResult Add(Product product)
         {
-            // Urun ismi en az 2 karakter olsun
-            if(product.Name.Length < 2)
-            {
-                return new ErrorResult("Ürün ismi en az 2 karakter olmalıdır");
-            }
+            var metinKontrol = UrunMetinleriniDenetle(product);
+            if (!metinKontrol.Success) return metinKontrol;
+
             // fiyat 0 veya küçük olamaz
             if (product.Price <= 0)
             {
                 return new ErrorResult("Ürün fiyatı 0'dan büyük olmalıdır");
+            }
+            if (product.StockQuantity < 0)
+            {
+                return new ErrorResult("Stok adedi eksi olamaz.");
             }
             // Tarihi burada postgre için utc basıyoruz
             product.CreatedDate = DateTime.UtcNow;
@@ -38,7 +65,7 @@ namespace Business.Concrete
             {
                 product.CriticalLevel = 5;
             }
-            
+
             _productDal.Add(product);
 
             //İşlem başarılı ,mesaşı dön
@@ -69,8 +96,55 @@ namespace Business.Concrete
 
         public IResult Update(Product product)
         {
+            var metinKontrol = UrunMetinleriniDenetle(product);
+            if (!metinKontrol.Success) return metinKontrol;
+
             _productDal.Update(product);
             return new SuccessResult("Ürün güncellendi.");
+        }
+
+        // Depoya mal kabul: stok EKLENIR (uzerine yazilmaz) ve TIF gecmisine
+        // "Giriş" hareketi olarak islenir. Boylece depoya giren her mal izlenebilir.
+        public IResult AddStock(StokGirisDto dto, int userId)
+        {
+            if (dto.Quantity <= 0)
+            {
+                return new ErrorResult("Giriş adedi en az 1 olmalıdır.");
+            }
+            if (dto.Quantity > 100000)
+            {
+                return new ErrorResult("Tek seferde en fazla 100.000 adet giriş yapılabilir.");
+            }
+            if (dto.Note != null && dto.Note.Length > 300)
+            {
+                return new ErrorResult("Açıklama en fazla 300 karakter olabilir.");
+            }
+            if (MetinBekcisi.UygunsuzMu(dto.Note))
+            {
+                return new ErrorResult("Açıklama alanında uygunsuz ifade tespit edildi. Lütfen düzeltin.");
+            }
+
+            var product = _productDal.Get(p => p.Id == dto.ProductId);
+            if (product == null)
+            {
+                return new ErrorResult("Böyle bir ürün bulunamadı.");
+            }
+
+            product.StockQuantity += dto.Quantity;
+            _productDal.Update(product);
+
+            _stockMovementService.Add(new StockMovement
+            {
+                ProductId = product.Id,
+                UserId = userId, // mal kabulu yapan yonetici
+                MovementType = "Giriş",
+                Quantity = dto.Quantity,
+                Description = string.IsNullOrWhiteSpace(dto.Note)
+                    ? $"Depoya mal kabul edildi ({dto.Quantity} adet)."
+                    : $"Depoya mal kabul edildi ({dto.Quantity} adet). Not: {dto.Note.Trim()}"
+            });
+
+            return new SuccessResult($"Stok girişi yapıldı. Yeni stok: {product.StockQuantity} adet.");
         }
     }
 }

@@ -1,5 +1,6 @@
-﻿using Core.Utilities.Results;
+using Core.Utilities.Results;
 using Entities.Concrete;
+using Entities.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +18,9 @@ namespace Business.Abstract
         IDataResult<List<Assignment>> GetActiveAssignmentsByUser(int userId);
 
         IResult ReturnAssignment(int assignmentId);
+
+        // Admin'in talep sureci olmadan dogrudan zimmet vermesi
+        // (stok duser + TIF'e "Çıkış" hareketi islenir)
+        IResult AssignDirect(ZimmetForCreateDto dto, int adminId);
     }
 }
-

@@ -1,4 +1,5 @@
 ﻿using Business.Abstract;
+using Entities.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -58,6 +59,25 @@ namespace Bakanlik.API.Controllers
             }
             return BadRequest(result);
         }
+        // Admin'in talep sureci olmadan dogrudan zimmet vermesi
+        [HttpPost("add")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Add(ZimmetForCreateDto dto)
+        {
+            var idClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(idClaim, out var adminId))
+            {
+                return Unauthorized("Oturum bilgisi çözülemedi.");
+            }
+
+            var result = _assignmentService.AssignDirect(dto, adminId);
+            if (result.Success)
+            {
+                return Ok(result);
+            }
+            return BadRequest(result);
+        }
+
         [HttpPost("return")]
         public IActionResult ReturnAssignment([FromQuery] int assignmentId)
         {

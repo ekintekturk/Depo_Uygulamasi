@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization; // <-- BUNU EKLE
 using Business.Abstract;
 using Entities.Concrete;
+using Entities.DTO;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace BakanlikAPI.Controllers
 {
@@ -52,6 +54,26 @@ namespace BakanlikAPI.Controllers
         public IActionResult Update(Product product)
         {
             var result = _productService.Update(product);
+            if (result.Success)
+            {
+                return Ok(result);
+            }
+            return BadRequest(result);
+        }
+
+        // POST: api/products/addstock — depoya mal kabul (stok girisi)
+        // Duzenlemeden farki: stok degistirilmez, uzerine eklenir ve TIF'e islenir.
+        [HttpPost("addstock")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult AddStock(StokGirisDto dto)
+        {
+            var idClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(idClaim, out var userId))
+            {
+                return Unauthorized("Oturum bilgisi çözülemedi.");
+            }
+
+            var result = _productService.AddStock(dto, userId);
             if (result.Success)
             {
                 return Ok(result);

@@ -48,6 +48,22 @@ namespace Bakanlik.API.Controllers
             if (result.Success) { return Ok(result); }
             return BadRequest(result);
         }
+        // "Taleplerim": giris yapan HERKES kendi taleplerinin akibetini gorebilir
+        [HttpGet("getmyrequests")]
+        [Authorize]
+        public IActionResult GetMyRequests()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null)
+            {
+                return Unauthorized("Kimlik doğrulanamadı, geçersiz bilet.");
+            }
+
+            var result = _stockRequestService.GetByRequester(int.Parse(userIdClaim.Value));
+            if (result.Success) { return Ok(result); }
+            return BadRequest(result);
+        }
+
         [HttpGet("getbysupervisor")]
         [Authorize(Roles = "Admin,Supervisor")]
         public IActionResult GetBySupervisor(int supervisorId)

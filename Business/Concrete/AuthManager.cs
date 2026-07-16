@@ -55,6 +55,9 @@ public class AuthManager : IAuthService
         var user = _userDal.Get(u => u.Email == loginDto.Email);
         if (user == null) return null;
 
+        // Pasiflestirilmis hesap (isten ayrilan personel vb.) giris yapamaz
+        if (!user.Status) return null;
+
         if (!HashingHelper.VerifyPasswordHash(loginDto.Password, user.PasswordHash, user.PasswordSalt))
         {
             return null;

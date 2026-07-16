@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import Sayfalama, { dilimle } from "../components/Sayfalama";
 
 function AllAssignmentsPage({ userRole }) {
   const [allAssignments, setAllAssignments] = useState([]);
   const [personnel, setPersonnel] = useState([]);
   const [products, setProducts] = useState([]);
+  const [zimmetModal, setZimmetModal] = useState(false); // dogrudan zimmet modali
+  const [zimmetData, setZimmetData] = useState({ userId: "", productId: "" });
+  const [sayfa, setSayfa] = useState(1);
+  const BOYUT = 10;
 
   // Isim eslemeleri icin toleransli veri cekme
   const guvenliCek = (url, setter) => {
@@ -108,6 +113,38 @@ function AllAssignmentsPage({ userRole }) {
     document.body.removeChild(link);
   };
 
+  // Dogrudan zimmet: talep sureci olmadan "bu demirbasi su personele zimmetle"
+  const handleZimmetVer = (e) => {
+    e.preventDefault();
+    fetch("/api/Assignments/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productId: parseInt(zimmetData.productId, 10),
+        userId: parseInt(zimmetData.userId, 10),
+      }),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          setZimmetModal(false);
+          setZimmetData({ userId: "", productId: "" });
+          fetchAllAssignments();
+          guvenliCek("/api/Products/getall", setProducts); // stok degisti
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("Zimmet verilirken bir hata oluştu."));
+  };
+
+  // Zimmetlenebilecekler: aktif personel + stogu olan demirbaslar
+  const aktifPersonel = personnel.filter((p) => p.status);
+  const zimmetlenebilirUrunler = products.filter(
+    (p) => p.isDemirbas && p.stockQuantity > 0,
+  );
+
   // Zimmet tutanagini yazdirma penceresinde acar (kullanici PDF olarak kaydedebilir)
   const handleTutanak = (a) => {
     const pencere = window.open("", "_blank", "width=800,height=900");
@@ -165,14 +202,25 @@ function AllAssignmentsPage({ userRole }) {
       </h3>
 
       <div className="card shadow-sm border-warning">
-        <div className="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+        <div className="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
           <span>Genel Demirbaş Takip Tablosu</span>
-          <button
-            onClick={handleExport}
-            className="btn btn-sm btn-success fw-bold shadow-sm"
-          >
-            <i className="bi bi-filetype-csv me-1"></i>Excel (CSV) Olarak İndir
-          </button>
+          <div className="d-flex gap-2">
+            {userRole === "Admin" && (
+              <button
+                onClick={() => setZimmetModal(true)}
+                className="btn btn-sm btn-primary fw-bold shadow-sm"
+              >
+                <i className="bi bi-plus-lg me-1"></i>Yeni Zimmet Ver
+              </button>
+            )}
+            <button
+              onClick={handleExport}
+              className="btn btn-sm btn-success fw-bold shadow-sm"
+            >
+              <i className="bi bi-filetype-csv me-1"></i>Excel (CSV) Olarak
+              İndir
+            </button>
+          </div>
         </div>
         <div className="card-body p-0">
           <div className="table-responsive"><table className="table table-hover table-striped mb-0 text-center align-middle">
@@ -189,7 +237,7 @@ function AllAssignmentsPage({ userRole }) {
               </tr>
             </thead>
             <tbody>
-              {allAssignments.map((a) => (
+              {dilimle(allAssignments, sayfa, BOYUT).map((a) => (
                 <tr key={a.id}>
                   <td>#{a.id}</td>
                   <td>
@@ -235,8 +283,107 @@ function AllAssignmentsPage({ userRole }) {
               )}
             </tbody>
           </table></div>
+          <Sayfalama
+            toplam={allAssignments.length}
+            sayfa={sayfa}
+            boyut={BOYUT}
+            onSayfa={setSayfa}
+          />
         </div>
       </div>
+
+      {/* DOGRUDAN ZIMMET MODALI */}
+      {zimmetModal && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setZimmetModal(false)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-shield-plus text-primary me-2"></i>
+                  Yeni Zimmet Ver
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setZimmetModal(false)}
+                ></button>
+              </div>
+              <form onSubmit={handleZimmetVer}>
+                <div className="modal-body">
+                  <p className="text-muted small">
+                    Talep süreci olmadan doğrudan zimmet verir (örn. işe yeni
+                    başlayan personele laptop teslimi). Stok düşer, zimmet
+                    kaydı ve TİF hareketi otomatik oluşur.
+                  </p>
+                  <label className="form-label small fw-bold text-secondary">
+                    Personel
+                  </label>
+                  <select
+                    className="form-select mb-3"
+                    required
+                    value={zimmetData.userId}
+                    onChange={(e) =>
+                      setZimmetData({ ...zimmetData, userId: e.target.value })
+                    }
+                  >
+                    <option value="">-- Personel Seçin --</option>
+                    {aktifPersonel.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.fullName} ({p.email})
+                      </option>
+                    ))}
+                  </select>
+                  <label className="form-label small fw-bold text-secondary">
+                    Demirbaş
+                  </label>
+                  <select
+                    className="form-select"
+                    required
+                    value={zimmetData.productId}
+                    onChange={(e) =>
+                      setZimmetData({
+                        ...zimmetData,
+                        productId: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="">-- Demirbaş Seçin --</option>
+                    {zimmetlenebilirUrunler.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} (Stok: {p.stockQuantity})
+                      </option>
+                    ))}
+                  </select>
+                  {zimmetlenebilirUrunler.length === 0 && (
+                    <small className="text-danger d-block mt-2">
+                      Stokta zimmetlenebilir demirbaş bulunmuyor.
+                    </small>
+                  )}
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setZimmetModal(false)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    <i className="bi bi-shield-check me-1"></i>Zimmetle
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } // DÜZELTME: Fonksiyon en sonunda, tüm kodları kapsayacak şekilde kapatıldı!

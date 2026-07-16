@@ -1,0 +1,141 @@
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import Sayfalama, { dilimle } from "../components/Sayfalama";
+
+// "Taleplerim": personelin actigi taleplerin akibetini gordugu sayfa.
+// Talep Yonetimi'nden farki: SADECE kendi talepleri gelir (backend token'dan bulur)
+// ve islem butonu yoktur — durum takibi icindir.
+function MyRequestsPage() {
+  const [requests, setRequests] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sayfa, setSayfa] = useState(1);
+  const BOYUT = 10;
+
+  const urunAdi = (id) =>
+    products.find((p) => p.id === id)?.name || `Ürün #${id}`;
+
+  useEffect(() => {
+    const guvenliCek = async (url, setter) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const result = await res.json();
+        if (result && result.success) setter(result.data);
+      } catch {
+        /* sayfa patlamasin */
+      }
+    };
+    Promise.all([
+      guvenliCek("/api/StockRequests/getmyrequests", setRequests),
+      guvenliCek("/api/Products/getall", setProducts),
+    ]).finally(() => setLoading(false));
+  }, []);
+
+  const formatDate = (d) =>
+    d
+      ? new Date(d).toLocaleDateString("tr-TR", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "-";
+
+  const durumRozeti = (status) => {
+    if (status === 0)
+      return <span className="badge bg-secondary">Amir Onayı Bekliyor</span>;
+    if (status === 2)
+      return <span className="badge bg-info text-dark">Depo Onayı Bekliyor</span>;
+    if (status === 1)
+      return <span className="badge bg-success">Onaylandı · Teslim Edildi</span>;
+    return <span className="badge bg-danger">Reddedildi</span>;
+  };
+
+  if (loading) {
+    return (
+      <div className="text-center mt-5">
+        <div className="spinner-border" style={{ color: "var(--marka)" }}></div>
+        <p className="text-muted mt-2">Talepleriniz yükleniyor...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4 flex-wrap gap-2">
+        <h3 className="text-dark m-0">
+          <i className="bi bi-send me-2"></i>Taleplerim
+        </h3>
+        <Link to="/" className="btn btn-primary btn-sm">
+          <i className="bi bi-plus-lg me-1"></i>Yeni Talep Oluştur
+        </Link>
+      </div>
+
+      <div className="card shadow-sm">
+        <div className="table-responsive">
+          <table className="table table-hover mb-0 align-middle">
+            <thead className="table-light">
+              <tr>
+                <th className="ps-3">Tarih</th>
+                <th>Ürün</th>
+                <th>Adet</th>
+                <th>Gerekçe / Not</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dilimle(requests, sayfa, BOYUT).map((r) => (
+                <tr key={r.id}>
+                  <td className="ps-3 small text-muted">
+                    {formatDate(r.createdDate)}
+                  </td>
+                  <td className="fw-semibold">{urunAdi(r.productId)}</td>
+                  <td>{r.quantity}</td>
+                  <td
+                    className="small text-muted"
+                    style={{ maxWidth: 320 }}
+                    title={r.note || ""}
+                  >
+                    {r.note || "-"}
+                  </td>
+                  <td>{durumRozeti(r.status)}</td>
+                </tr>
+              ))}
+              {requests.length === 0 && (
+                <tr>
+                  <td colSpan="5" className="text-center text-muted py-5">
+                    <i className="bi bi-inbox fs-2 d-block mb-2"></i>
+                    Henüz hiç talep oluşturmadınız.
+                    <br />
+                    <small>
+                      "Ürünler ve Stok" sayfasındaki formdan malzeme talep
+                      edebilirsiniz.
+                    </small>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Sayfalama
+          toplam={requests.length}
+          sayfa={sayfa}
+          boyut={BOYUT}
+          onSayfa={setSayfa}
+        />
+      </div>
+
+      {requests.some((r) => r.status === -1) && (
+        <p className="text-muted small mt-3">
+          <i className="bi bi-info-circle me-1"></i>
+          Reddedilen taleplerin red sebebi, talebin "Gerekçe / Not" alanına
+          eklenir.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default MyRequestsPage;

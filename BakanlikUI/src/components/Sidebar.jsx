@@ -51,6 +51,9 @@ function Sidebar({ userRole, onLogout, onNavigate }) {
         <MenuLink to="/my-assignments" icon="bi-shield-check">
           Zimmetlerim
         </MenuLink>
+        <MenuLink to="/my-requests" icon="bi-send">
+          Taleplerim
+        </MenuLink>
 
         {(userRole === "Admin" || userRole === "Supervisor") && (
           <>

@@ -1,4 +1,5 @@
 ﻿using Business.Abstract;
+using Business.Kurallar;
 using Core.helper;
 using Core.Utilities.Results;
 using DataAccess.Abstract;
@@ -53,6 +54,9 @@ namespace Business.Concrete
             if (!gecerliRoller.Contains(dto.Role))
                 return new ErrorResult("Geçersiz rol seçimi.");
 
+            if (MetinBekcisi.UygunsuzMu(dto.FullName))
+                return new ErrorResult("Ad Soyad alanında uygunsuz ifade tespit edildi.");
+
             var mevcut = _appUserDal.Get(u => u.Email == dto.Email);
             if (mevcut != null)
                 return new ErrorResult("Bu e-posta adresi zaten kayıtlı.");
@@ -73,6 +77,50 @@ namespace Business.Concrete
 
             _appUserDal.Add(user);
             return new SuccessResult("Personel başarıyla oluşturuldu.");
+        }
+
+        // Admin'in mevcut personeli duzenlemesi: ad, rol, amir, aktif/pasif.
+        // requesterId = islemi yapan admin (kendi hesabini kilitlemesin diye)
+        public IResult UpdatePersonnel(PersonnelForUpdateDto dto, int requesterId)
+        {
+            var user = _appUserDal.Get(u => u.Id == dto.Id);
+            if (user == null)
+                return new ErrorResult("Personel bulunamadı.");
+
+            if (string.IsNullOrWhiteSpace(dto.FullName) || dto.FullName.Trim().Length < 3)
+                return new ErrorResult("Ad Soyad en az 3 karakter olmalıdır.");
+
+            if (MetinBekcisi.UygunsuzMu(dto.FullName))
+                return new ErrorResult("Ad Soyad alanında uygunsuz ifade tespit edildi.");
+
+            var gecerliRoller = new[] { "Admin", "Supervisor", "User" };
+            if (!gecerliRoller.Contains(dto.Role))
+                return new ErrorResult("Geçersiz rol seçimi.");
+
+            // Guvenlik: admin kendi hesabini pasiflestiremez veya rolunu dusuremez;
+            // yoksa sistemde yonetici kalmayabilir.
+            if (dto.Id == requesterId && (!dto.Status || dto.Role != "Admin"))
+                return new ErrorResult("Kendi hesabınızı pasifleştiremez veya rolünüzü düşüremezsiniz.");
+
+            if (dto.SupervisorId == dto.Id)
+                return new ErrorResult("Personel kendi amiri olamaz.");
+
+            if (dto.SupervisorId.HasValue)
+            {
+                var amir = _appUserDal.Get(u => u.Id == dto.SupervisorId.Value);
+                if (amir == null || (amir.Role != "Supervisor" && amir.Role != "Admin"))
+                    return new ErrorResult("Seçilen amir bulunamadı veya amir yetkisine sahip değil.");
+            }
+
+            user.FullName = dto.FullName.Trim();
+            user.Role = dto.Role;
+            user.SupervisorId = dto.SupervisorId;
+            user.Status = dto.Status;
+            _appUserDal.Update(user);
+
+            return new SuccessResult(dto.Status
+                ? "Personel bilgileri güncellendi."
+                : "Personel bilgileri güncellendi ve hesap pasifleştirildi (giriş yapamaz).");
         }
 
         public void Add(AppUser appUser)

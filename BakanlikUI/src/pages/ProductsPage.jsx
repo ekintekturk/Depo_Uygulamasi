@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import Sayfalama, { dilimle } from "../components/Sayfalama";
 
 function ProductsPage({ userRole }) {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [editData, setEditData] = useState(null); // duzenleme modali
+  const [stokModal, setStokModal] = useState(null); // stok girisi (mal kabul) modali
+  const [stokData, setStokData] = useState({ quantity: 1, note: "" });
+  const [sayfa, setSayfa] = useState(1);
+  const SAYFA_BOYUTU = 8;
 
   const [formData, setFormData] = useState({
     name: "",
@@ -145,6 +150,32 @@ function ProductsPage({ userRole }) {
       });
   };
 
+  // --- STOK GIRISI (MAL KABUL) ---
+  // Duzenlemeden farki: stok degistirilmez, uzerine EKLENIR ve TIF'e islenir.
+  const handleStokGirisi = (e) => {
+    e.preventDefault();
+    fetch("/api/Products/addstock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productId: stokModal.id,
+        quantity: parseInt(stokData.quantity, 10) || 0,
+        note: stokData.note,
+      }),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          setStokModal(null);
+          fetchProducts();
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("Stok girişi sırasında bir hata oluştu."));
+  };
+
   const handleRequestSubmit = (e) => {
     e.preventDefault();
     const token = localStorage.getItem("token");
@@ -176,6 +207,7 @@ function ProductsPage({ userRole }) {
       .toLocaleLowerCase("tr")
       .includes(search.toLocaleLowerCase("tr")),
   );
+  const gorunenUrunler = dilimle(filteredProducts, sayfa, SAYFA_BOYUTU);
 
   return (
     <div className="row">
@@ -329,7 +361,10 @@ function ProductsPage({ userRole }) {
                 className="form-control border-start-0"
                 placeholder="Ürün veya seri no ara..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setSayfa(1); // arama degisince ilk sayfaya don
+                }}
               />
             </div>
           </div>
@@ -344,7 +379,7 @@ function ProductsPage({ userRole }) {
               </tr>
             </thead>
             <tbody>
-              {filteredProducts.map((p) => (
+              {gorunenUrunler.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <span className="fw-bold">{p.name}</span> <br />
@@ -380,6 +415,16 @@ function ProductsPage({ userRole }) {
                     <td>
                       <div className="btn-group">
                         <button
+                          onClick={() => {
+                            setStokData({ quantity: 1, note: "" });
+                            setStokModal(p);
+                          }}
+                          className="btn btn-sm btn-outline-success"
+                          title="Stok girişi (mal kabul)"
+                        >
+                          <i className="bi bi-box-arrow-in-down"></i>
+                        </button>
+                        <button
                           onClick={() => setEditData({ ...p })}
                           className="btn btn-sm btn-outline-primary"
                           title="Düzenle"
@@ -413,8 +458,87 @@ function ProductsPage({ userRole }) {
             </tbody>
           </table>
           </div>
+          <Sayfalama
+            toplam={filteredProducts.length}
+            sayfa={sayfa}
+            boyut={SAYFA_BOYUTU}
+            onSayfa={setSayfa}
+          />
         </div>
       </div>
+
+      {/* STOK GIRISI (MAL KABUL) MODALI */}
+      {stokModal && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setStokModal(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-box-arrow-in-down text-success me-2"></i>
+                  Stok Girişi — {stokModal.name}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setStokModal(null)}
+                ></button>
+              </div>
+              <form onSubmit={handleStokGirisi}>
+                <div className="modal-body">
+                  <div className="alert alert-light border small mb-3">
+                    Mevcut stok: <strong>{stokModal.stockQuantity} adet</strong>
+                    . Girdiğiniz adet stoğun üzerine eklenir ve TİF geçmişine
+                    "Giriş" olarak işlenir.
+                  </div>
+                  <label className="form-label small fw-bold text-secondary">
+                    Giriş Adedi
+                  </label>
+                  <input
+                    type="number"
+                    className="form-control mb-2"
+                    min="1"
+                    required
+                    value={stokData.quantity}
+                    onChange={(e) =>
+                      setStokData({ ...stokData, quantity: e.target.value })
+                    }
+                  />
+                  <label className="form-label small fw-bold text-secondary">
+                    Açıklama (opsiyonel)
+                  </label>
+                  <input
+                    className="form-control"
+                    placeholder="Örn: Satın alma — Fatura No: 2026/154"
+                    value={stokData.note}
+                    onChange={(e) =>
+                      setStokData({ ...stokData, note: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setStokModal(null)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-success">
+                    <i className="bi bi-box-arrow-in-down me-1"></i>Stoğa Ekle
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* URUN DUZENLEME MODALI */}
       {editData && (

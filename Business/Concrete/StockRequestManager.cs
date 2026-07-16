@@ -1,8 +1,10 @@
 ﻿using Business.Abstract;
+using Business.Kurallar;
 using Core.Utilities.Results;
 using DataAccess.Abstract;
 using Entities.Concrete;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Business.Concrete
 {
@@ -38,6 +40,18 @@ namespace Business.Concrete
                 return new ErrorResult("Kullanıcı doğrulanamadı!");
 
             }
+            if (request.Quantity <= 0)
+            {
+                return new ErrorResult("Talep adedi en az 1 olmalıdır.");
+            }
+            if (request.Note != null && request.Note.Length > 500)
+            {
+                return new ErrorResult("Gerekçe en fazla 500 karakter olabilir.");
+            }
+            if (MetinBekcisi.UygunsuzMu(request.Note))
+            {
+                return new ErrorResult("Gerekçe alanında uygunsuz ifade tespit edildi. Lütfen düzeltin.");
+            }
             var productResult = _productService.GetById(request.ProductId);
             if (!productResult.Success || productResult.Data == null)
             {
@@ -47,25 +61,25 @@ namespace Business.Concrete
             {
                 return new ErrorResult($"Yetersiz stok! Depoda sadece {productResult.Data.StockQuantity} adet mevcut.");
             }
-            // güvenlik için idleri ezdik ve otomatik atıyoruz 
+            // güvenlik için idleri ezdik ve otomatik atıyoruz
             if (user.SupervisorId == null)
             {
-                // eğer amiri yoksa (zaten adminse)
-                // talebin onay yetkisini kendisine veriyoruz
+                // Amiri olmayan kullanicinin (or. Admin) talebi amir onayini atlayip
+                // dogrudan Admin kuyruguna (Status=2) duser.
+                // DUZELTME: Eskiden asagida Status=0'a geri eziliyordu ve talep
+                // sonsuza dek "Amir Bekliyor"da kaliyordu.
                 request.SupervisorId = user.Id;
                 request.Status = 2;
             }
             else
             {
                 request.SupervisorId = user.SupervisorId.Value;
-               // request.Status = 0;
+                request.Status = 0; // normal akis: once amir onayi
             }
             request.TargetPersonnelId = user.Id;
 
-            // Varsayılan olarak "Beklemede" (Status=0) ile başlasın
-            request.Status = 0;
             _stockRequestDal.Add(request);
-            return new SuccessResult("Talepler listelendi.");
+            return new SuccessResult("Talebiniz oluşturuldu ve onaya gönderildi.");
         }
 
         public IDataResult<List<StockRequest>> GetAll()
@@ -77,6 +91,16 @@ namespace Business.Concrete
         {
             // Sadece bu amire gelen talepleri getir
             return new SuccessDataResult<List<StockRequest>>(_stockRequestDal.GetAll(r => r.SupervisorId == supervisorId));
+        }
+
+        // "Taleplerim" sayfasi: personel kendi taleplerinin akibetini gorur
+        // (en yeni talep en ustte)
+        public IDataResult<List<StockRequest>> GetByRequester(int userId)
+        {
+            var liste = _stockRequestDal.GetAll(r => r.TargetPersonnelId == userId)
+                .OrderByDescending(r => r.CreatedDate)
+                .ToList();
+            return new SuccessDataResult<List<StockRequest>>(liste, "Talepleriniz listelendi.");
         }
         // Amirin sevk etme kısmı
         public IResult ForwardToAdmin(int requestId)
@@ -163,6 +187,11 @@ namespace Business.Concrete
             if (request.Status != 0 && request.Status != 2)
             {
                 return new ErrorResult("İşlem görmüş veya bitmiş talep tekrar değiştirilemez!");
+            }
+
+            if (MetinBekcisi.UygunsuzMu(rejectReason))
+            {
+                return new ErrorResult("Red sebebinde uygunsuz ifade tespit edildi. Lütfen düzeltin.");
             }
 
             request.Status = -1; // Reddedildi

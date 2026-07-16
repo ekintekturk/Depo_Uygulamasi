@@ -2,6 +2,7 @@
 using Core.Utilities.Results;
 using DataAccess.Abstract;
 using Entities.Concrete;
+using Entities.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,11 +16,13 @@ namespace Business.Concrete
         private readonly IAssignmentDal _assignmentDal;
         private readonly IProductService _productService;
         private readonly IStockMovementService _stockMovementService;
-        public AssignmentManager(IAssignmentDal assignmentDal, IProductService productService, IStockMovementService stockMovementService)
+        private readonly IAppUserDal _appUserDal; // dogrudan zimmette personeli dogrulamak icin
+        public AssignmentManager(IAssignmentDal assignmentDal, IProductService productService, IStockMovementService stockMovementService, IAppUserDal appUserDal)
         {
             _assignmentDal = assignmentDal;
             _productService = productService;
             _stockMovementService = stockMovementService;
+            _appUserDal = appUserDal;
         }
         public IResult Add(Assignment assignment)
         {
@@ -72,6 +75,57 @@ namespace Business.Concrete
         }
             return new SuccessResult("Zimmet başarıyla iade edildi ve stok güncellendi.");
         }
-        
+
+        // Admin'in talep sureci olmadan dogrudan zimmet vermesi.
+        // Ornek: personel ise basladi, laptop hemen zimmetlenecek — talep/onay turu beklenmez.
+        // Talep onayindaki akisin aynisi isler: stok duser + zimmet dogar + TIF'e "Çıkış" yazilir.
+        public IResult AssignDirect(ZimmetForCreateDto dto, int adminId)
+        {
+            var user = _appUserDal.Get(u => u.Id == dto.UserId);
+            if (user == null) return new ErrorResult("Zimmet verilecek personel bulunamadı.");
+            if (!user.Status) return new ErrorResult("Pasif durumdaki personele zimmet verilemez.");
+
+            var productResult = _productService.GetById(dto.ProductId);
+            if (!productResult.Success || productResult.Data == null)
+            {
+                return new ErrorResult("Böyle bir ürün sistemde bulunamadı.");
+            }
+            var product = productResult.Data;
+
+            if (!product.IsDemirbas)
+            {
+                return new ErrorResult("Bu ürün demirbaş değil; sarf malzemeleri zimmetlenemez (talep süreciyle teslim edilir).");
+            }
+            if (product.StockQuantity < 1)
+            {
+                return new ErrorResult("Bu demirbaşın deposunda hiç stok kalmamış.");
+            }
+
+            // stok dus
+            product.StockQuantity -= 1;
+            _productService.Update(product);
+
+            // zimmeti olustur (Add icinde tarih/aktiflik guvene aliniyor)
+            Add(new Assignment
+            {
+                ProductId = product.Id,
+                UserId = user.Id,
+                SerialNumber = product.SerialNumber
+            });
+
+            // TIF gecmisine isle
+            _stockMovementService.Add(new StockMovement
+            {
+                ProductId = product.Id,
+                UserId = user.Id,
+                SupervisorId = adminId, // islemi yapan yonetici
+                MovementType = "Çıkış",
+                Quantity = 1,
+                Description = $"Doğrudan zimmet: {product.Name}, {user.FullName} adlı personele yönetici tarafından zimmetlendi."
+            });
+
+            return new SuccessResult($"{product.Name}, {user.FullName} adlı personele zimmetlendi.");
+        }
+
     }
 }

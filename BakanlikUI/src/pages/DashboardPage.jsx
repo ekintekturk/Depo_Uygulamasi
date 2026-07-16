@@ -62,11 +62,13 @@ function DashboardPage() {
   );
 
   // Bar grafik: stogu en yuksek 8 urun (kritik seviyedekiler kirmizi)
+  // Eksende kisaltilmis ad gorunur; uzerine gelince tooltip TAM adi gosterir.
   const stokGrafik = [...products]
     .sort((x, y) => y.stockQuantity - x.stockQuantity)
     .slice(0, 8)
     .map((p) => ({
       ad: p.name.length > 16 ? p.name.slice(0, 15) + "…" : p.name,
+      tamAd: p.name,
       stok: p.stockQuantity,
       kritikMi: p.stockQuantity <= p.criticalLevel,
     }));
@@ -197,7 +199,12 @@ function DashboardPage() {
                       tick={{ fontSize: 11 }}
                     />
                     <YAxis axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: "rgba(15, 76, 92, 0.06)" }} />
+                    <Tooltip
+                      cursor={{ fill: "rgba(15, 76, 92, 0.06)" }}
+                      labelFormatter={(etiket, yuk) =>
+                        yuk && yuk[0] ? yuk[0].payload.tamAd : etiket
+                      }
+                    />
                     <Bar dataKey="stok" name="Stok" radius={[6, 6, 0, 0]}>
                       {stokGrafik.map((girdi, i) => (
                         <Cell

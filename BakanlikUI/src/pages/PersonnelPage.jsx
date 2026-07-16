@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import Sayfalama, { dilimle } from "../components/Sayfalama";
 
 function PersonnelPage() {
   const [personnel, setPersonnel] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editData, setEditData] = useState(null); // duzenleme modali
+  const [sayfa, setSayfa] = useState(1);
+  const BOYUT = 10;
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -73,6 +77,36 @@ function PersonnelPage() {
         }
       })
       .catch(() => toast.error("Personel eklenirken bir hata oluştu."));
+  };
+
+  // Personel duzenleme: ad, rol, amir, aktif/pasif
+  // (pasiflestirilen hesap giris yapamaz — isten ayrilan personel icin)
+  const handleUpdateSubmit = (e) => {
+    e.preventDefault();
+    fetch("/api/Users/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editData.id,
+        fullName: editData.fullName,
+        role: editData.role,
+        supervisorId: editData.supervisorId
+          ? parseInt(editData.supervisorId, 10)
+          : null,
+        status: editData.status,
+      }),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          setEditData(null);
+          fetchPersonnel();
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("Personel güncellenirken bir hata oluştu."));
   };
 
   return (
@@ -201,11 +235,12 @@ function PersonnelPage() {
                   <th>Rol</th>
                   <th>Bağlı Olduğu Amir</th>
                   <th>Durum</th>
+                  <th>İşlem</th>
                 </tr>
               </thead>
               <tbody>
-                {personnel.map((p) => (
-                  <tr key={p.id}>
+                {dilimle(personnel, sayfa, BOYUT).map((p) => (
+                  <tr key={p.id} className={p.status ? "" : "table-light"}>
                     <td className="ps-3 fw-semibold">{p.fullName}</td>
                     <td className="text-muted">{p.email}</td>
                     <td>{rolRozeti(p.role)}</td>
@@ -219,10 +254,150 @@ function PersonnelPage() {
                         <span className="badge bg-secondary">Pasif</span>
                       )}
                     </td>
+                    <td>
+                      <button
+                        onClick={() =>
+                          setEditData({
+                            ...p,
+                            supervisorId: p.supervisorId || "",
+                          })
+                        }
+                        className="btn btn-sm btn-outline-primary"
+                        title="Düzenle"
+                      >
+                        <i className="bi bi-pencil"></i>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+          <Sayfalama
+            toplam={personnel.length}
+            sayfa={sayfa}
+            boyut={BOYUT}
+            onSayfa={setSayfa}
+          />
+        </div>
+      )}
+
+      {/* PERSONEL DUZENLEME MODALI */}
+      {editData && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setEditData(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-person-gear me-2"></i>
+                  Personeli Düzenle — {editData.email}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setEditData(null)}
+                ></button>
+              </div>
+              <form onSubmit={handleUpdateSubmit}>
+                <div className="modal-body">
+                  <label className="form-label small fw-bold text-secondary">
+                    Ad Soyad
+                  </label>
+                  <input
+                    className="form-control mb-2"
+                    required
+                    minLength={3}
+                    value={editData.fullName}
+                    onChange={(e) =>
+                      setEditData({ ...editData, fullName: e.target.value })
+                    }
+                  />
+                  <div className="row g-2">
+                    <div className="col-6">
+                      <label className="form-label small fw-bold text-secondary">
+                        Rol
+                      </label>
+                      <select
+                        className="form-select mb-2"
+                        value={editData.role}
+                        onChange={(e) =>
+                          setEditData({ ...editData, role: e.target.value })
+                        }
+                      >
+                        <option value="User">Personel</option>
+                        <option value="Supervisor">Amir</option>
+                        <option value="Admin">Admin</option>
+                      </select>
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label small fw-bold text-secondary">
+                        Bağlı Olduğu Amir
+                      </label>
+                      <select
+                        className="form-select mb-2"
+                        value={editData.supervisorId}
+                        onChange={(e) =>
+                          setEditData({
+                            ...editData,
+                            supervisorId: e.target.value,
+                          })
+                        }
+                      >
+                        <option value="">Amiri yok</option>
+                        {amirAdaylari
+                          .filter((a) => a.id !== editData.id)
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.fullName} (
+                              {a.role === "Admin" ? "Admin" : "Amir"})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="form-check form-switch mt-2">
+                    <input
+                      type="checkbox"
+                      className="form-check-input"
+                      id="personelAktif"
+                      checked={editData.status}
+                      onChange={(e) =>
+                        setEditData({ ...editData, status: e.target.checked })
+                      }
+                    />
+                    <label
+                      className="form-check-label fw-bold"
+                      htmlFor="personelAktif"
+                    >
+                      Hesap aktif
+                    </label>
+                    <small className="text-muted d-block">
+                      Pasif hesap sisteme giriş yapamaz (işten ayrılan personel
+                      için).
+                    </small>
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setEditData(null)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Değişiklikleri Kaydet
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
