@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 
-function Sidebar({ userRole, onLogout }) {
+function Sidebar({ userRole, onLogout, onNavigate }) {
   const location = useLocation();
 
   const roleLabels = {
@@ -15,6 +15,7 @@ function Sidebar({ userRole, onLogout }) {
       <Link
         to={to}
         className={`nav-link side-link ${location.pathname === to ? "aktif" : ""}`}
+        onClick={onNavigate}
       >
         <i className={`bi ${icon}`}></i> {children}
       </Link>

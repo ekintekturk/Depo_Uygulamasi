@@ -76,7 +76,7 @@ function AssignmentsPage({ userRole }) {
           Demirbaş Listesi
         </div>
         <div className="card-body p-0">
-          <table className="table table-hover mb-0 text-center align-middle">
+          <div className="table-responsive"><table className="table table-hover mb-0 text-center align-middle">
             <thead className="table-light">
               <tr>
                 <th>Zimmet ID</th>
@@ -130,7 +130,7 @@ function AssignmentsPage({ userRole }) {
                 </tr>
               )}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
     </div>

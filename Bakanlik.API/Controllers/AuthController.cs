@@ -3,6 +3,7 @@
 
     using Entities.DTO;
 
+    using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.Mvc;
 
     [Route("api/[controller]")]
@@ -27,7 +28,10 @@
             return Unauthorized("Hatalı giriş!");
         }
 
+        // GUVENLIK: Personel hesabini sadece Admin acabilir.
+        // (Eskiden herkese acikti - internetteki herhangi biri kayit olabiliyordu!)
         [HttpPost("register")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Register(UserForRegisterDto userForRegisterDto)
         {
             var token = _authService.Register(userForRegisterDto);

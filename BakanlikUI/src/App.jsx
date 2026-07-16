@@ -20,6 +20,7 @@ import DashboardPage from "./pages/DashboardPage";
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
   const [role, setRole] = useState(localStorage.getItem("userRole") || "User");
+  const [menuAcik, setMenuAcik] = useState(false); // mobil menu durumu
 
   const handleLoginSuccess = () => {
     setIsLoggedIn(true);
@@ -42,15 +43,36 @@ function App() {
   return (
     <Router>
       <div className="d-flex vh-100 bg-light overflow-hidden">
-        {/* SOL MENÜ (Sabit) */}
-        <Sidebar userRole={role} onLogout={handleLogout} />
+        {/* SOL MENÜ (mobilde hamburger ile açılır) */}
+        <div className={`sidebar-wrap ${menuAcik ? "acik" : ""}`}>
+          <Sidebar
+            userRole={role}
+            onLogout={handleLogout}
+            onNavigate={() => setMenuAcik(false)}
+          />
+        </div>
+        {menuAcik && (
+          <div
+            className="menu-karartma d-lg-none"
+            onClick={() => setMenuAcik(false)}
+          ></div>
+        )}
 
         {/* SAĞ İÇERİK ALANI (Değişen Kısım) */}
         <div className="d-flex flex-column flex-grow-1 overflow-auto">
           <header className="bg-white shadow-sm p-3 mb-4 d-flex justify-content-between align-items-center">
-            <h5 className="m-0 fw-bold" style={{ color: "var(--marka)" }}>
-              Depo & Zimmet Yönetim Sistemi
-            </h5>
+            <div className="d-flex align-items-center gap-2">
+              <button
+                className="btn btn-outline-secondary menu-btn"
+                onClick={() => setMenuAcik(true)}
+                aria-label="Menüyü aç"
+              >
+                <i className="bi bi-list fs-5"></i>
+              </button>
+              <h5 className="m-0 fw-bold" style={{ color: "var(--marka)" }}>
+                Depo & Zimmet Yönetim Sistemi
+              </h5>
+            </div>
             <span className="badge text-bg-light border">
               <i className="bi bi-person-circle me-1"></i>
               {role === "Admin"

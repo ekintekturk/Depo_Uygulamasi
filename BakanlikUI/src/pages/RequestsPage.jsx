@@ -74,12 +74,12 @@ function RequestsPage({ userRole }) {
 
   return (
     <div>
-      <h3 className="text-dark border-bottom pb-2 mb-4">📥 Talep Yönetimi</h3>
+      <h3 className="text-dark border-bottom pb-2 mb-4"><i className="bi bi-inbox me-2"></i>Talep Yönetimi</h3>
       <div className="card shadow-sm border-warning">
         <div className="card-header bg-warning text-dark fw-bold">
           Bekleyen / İşlem Görmüş Talepler
         </div>
-        <table className="table table-hover mb-0">
+        <div className="table-responsive"><table className="table table-hover mb-0">
           <thead className="table-light">
             <tr>
               <th>ID</th>
@@ -160,7 +160,7 @@ function RequestsPage({ userRole }) {
               </tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   );

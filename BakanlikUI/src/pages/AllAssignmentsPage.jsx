@@ -105,8 +105,8 @@ function AllAssignmentsPage({ userRole }) {
           </button>
         </div>
         <div className="card-body p-0">
-          <table className="table table-hover table-striped mb-0 text-center align-middle">
-            <thead className="table-dark">
+          <div className="table-responsive"><table className="table table-hover table-striped mb-0 text-center align-middle">
+            <thead className="table-light">
               <tr>
                 <th>Zimmet ID</th>
                 <th>Personel ID</th>
@@ -153,7 +153,7 @@ function AllAssignmentsPage({ userRole }) {
                 </tr>
               )}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
     </div>
