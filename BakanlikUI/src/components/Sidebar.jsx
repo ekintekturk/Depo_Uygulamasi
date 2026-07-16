@@ -1,116 +1,88 @@
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
 
 function Sidebar({ userRole, onLogout }) {
   const location = useLocation();
 
-  // aktif menünün arka plan rengini kurumsal yapıyoruz
-  const activeStyle = { backgroundColor: "#0f4c5c", color: "white" };
+  const roleLabels = {
+    Admin: "Yönetici",
+    Supervisor: "Amir",
+    User: "Personel",
+  };
+
+  // Tek yerden yonetilen menu linki: aktifse .aktif sinifi (index.css)
+  const MenuLink = ({ to, icon, children }) => (
+    <li className="nav-item">
+      <Link
+        to={to}
+        className={`nav-link side-link ${location.pathname === to ? "aktif" : ""}`}
+      >
+        <i className={`bi ${icon}`}></i> {children}
+      </Link>
+    </li>
+  );
 
   return (
     <div
-      className="d-flex flex-column flex-shrink-0 p-3 bg-white vh-100 border-end shadow-sm"
-      style={{ width: "280px" }}
+      className="d-flex flex-column flex-shrink-0 p-3 bg-white vh-100 border-end"
+      style={{ width: "270px" }}
     >
-      <a
-        href="/"
-        className="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-dark text-decoration-none px-2"
-      >
-        <span className="fs-5 fw-bolder" style={{ color: "#0f4c5c" }}>
-          🏢 Bakanlık Depo
-        </span>
-      </a>
-      <hr className="text-secondary opacity-25" />
-
-      <div className="mb-3 px-2">
-        <span className="badge w-100 py-2 fs-6 text-dark bg-light border">
-          Oturum: {userRole}
-        </span>
+      {/* MARKA */}
+      <div className="d-flex align-items-center gap-2 px-2 pb-3 border-bottom">
+        <i
+          className="bi bi-box-seam-fill fs-3"
+          style={{ color: "var(--marka)" }}
+        ></i>
+        <div>
+          <div className="fw-bold lh-1" style={{ color: "var(--marka)" }}>
+            Depo & Zimmet
+          </div>
+          <small className="text-secondary">Yönetim Sistemi</small>
+        </div>
       </div>
 
-      <ul className="nav nav-pills flex-column mb-auto gap-2 px-2">
-        {/* YENİ EKLENEN DASHBOARD LİNKİ (Sıranın en üstünde) */}
-        <li className="nav-item">
-          <Link
-            to="/dashboard"
-            className={`nav-link fw-bold ${location.pathname === "/dashboard" ? "active" : "text-secondary"}`}
-            style={location.pathname === "/dashboard" ? activeStyle : {}}
-          >
-            📊 Gösterge Paneli
-          </Link>
-        </li>
+      <ul className="nav nav-pills flex-column mb-auto gap-1 mt-3">
+        <MenuLink to="/dashboard" icon="bi-speedometer2">
+          Gösterge Paneli
+        </MenuLink>
+        <MenuLink to="/" icon="bi-box-seam">
+          Ürünler ve Stok
+        </MenuLink>
+        <MenuLink to="/my-assignments" icon="bi-shield-check">
+          Zimmetlerim
+        </MenuLink>
 
-        <li className="nav-item">
-          <Link
-            to="/"
-            className={`nav-link fw-bold ${location.pathname === "/" ? "active" : "text-secondary"}`}
-            style={location.pathname === "/" ? activeStyle : {}}
-          >
-            📦 Ürünler ve Stok
-          </Link>
-        </li>
-
-        <li className="nav-item">
-          <Link
-            to="/my-assignments"
-            className={`nav-link fw-bold ${location.pathname === "/my-assignments" ? "active" : "text-secondary"}`}
-            style={location.pathname === "/my-assignments" ? activeStyle : {}}
-          >
-            🛡️ Zimmetlerim
-          </Link>
-        </li>
-
-        {/* SADECE YETKİLİLERİN GÖRECEĞİ MENÜLER */}
         {(userRole === "Admin" || userRole === "Supervisor") && (
           <>
-            <hr className="text-secondary opacity-25 my-2" />
-            <small
-              className="text-muted fw-bold px-2 mb-1"
-              style={{ fontSize: "0.75rem", letterSpacing: "1px" }}
-            >
-              YÖNETİM PANELİ
-            </small>
-
-            <li>
-              <Link
-                to="/requests"
-                className={`nav-link fw-bold ${location.pathname === "/requests" ? "active" : "text-secondary"}`}
-                style={location.pathname === "/requests" ? activeStyle : {}}
-              >
-                📥 Talep Yönetimi
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/all-assignments"
-                className={`nav-link fw-bold ${location.pathname === "/all-assignments" ? "active" : "text-secondary"}`}
-                style={
-                  location.pathname === "/all-assignments" ? activeStyle : {}
-                }
-              >
-                🏢 Kurum Zimmetleri
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/logs"
-                className={`nav-link fw-bold ${location.pathname === "/logs" ? "active" : "text-secondary"}`}
-                style={location.pathname === "/logs" ? activeStyle : {}}
-              >
-                🗄️ TİF İşlem Geçmişi
-              </Link>
-            </li>
+            <span className="side-label">Yönetim Paneli</span>
+            <MenuLink to="/requests" icon="bi-inbox">
+              Talep Yönetimi
+            </MenuLink>
+            <MenuLink to="/all-assignments" icon="bi-building">
+              Kurum Zimmetleri
+            </MenuLink>
+            <MenuLink to="/logs" icon="bi-archive">
+              TİF İşlem Geçmişi
+            </MenuLink>
           </>
         )}
       </ul>
 
-      <hr className="text-secondary opacity-25" />
-      <div className="dropdown px-2">
+      {/* ALT BLOK */}
+      <div className="border-top pt-3">
+        <div className="d-flex justify-content-between align-items-center mb-3 px-1">
+          <span className="small text-secondary">Oturum</span>
+          <span
+            className="badge px-3 py-2"
+            style={{ backgroundColor: "var(--marka-acik)", color: "var(--marka)" }}
+          >
+            {roleLabels[userRole] || userRole}
+          </span>
+        </div>
         <button
           onClick={onLogout}
-          className="btn btn-outline-danger w-100 fw-bold"
+          className="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2"
         >
-          🚪 Çıkış Yap
+          <i className="bi bi-box-arrow-right"></i> Çıkış Yap
         </button>
       </div>
     </div>

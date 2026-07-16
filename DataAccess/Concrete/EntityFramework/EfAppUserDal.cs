@@ -11,7 +11,8 @@ namespace DataAccess.Concrete.EntityFramework
 {
     public class EfAppUserDal : EfEntityRepositoryBase<AppUser, MinistryContext>, IAppUserDal
     {
-        // Burası da şimdilik boş kalacak.
-        // Standart kullanıcı işlemleri hazır.
+        public EfAppUserDal(MinistryContext context) : base(context)
+        {
+        }
     }
 }

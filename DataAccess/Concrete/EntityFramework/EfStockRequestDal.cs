@@ -11,6 +11,8 @@ namespace DataAccess.Concrete.EntityFramework
 {
     public class EfStockRequestDal : EfEntityRepositoryBase<StockRequest, MinistryContext>, IStockRequestDal
     {
-        // Talep ekleme, onaylama durumunu güncelleme işlemleri hazır.
+        public EfStockRequestDal(MinistryContext context) : base(context)
+        {
+        }
     }
 }

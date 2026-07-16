@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 
 function AssignmentsPage({ userRole }) {
   const [assignments, setAssignments] = useState([]);
@@ -11,7 +12,7 @@ function AssignmentsPage({ userRole }) {
       .then(async (res) => {
         if (!res.ok) {
           const errText = await res.text();
-          alert("🚨 API HATASI: " + res.status + " - " + errText);
+          toast.error("Sunucu hatası (" + res.status + "): " + errText);
           return null;
         }
         return res.json();
@@ -42,14 +43,14 @@ function AssignmentsPage({ userRole }) {
       .then(async (res) => {
         if (!res.ok) {
           const errText = await res.text();
-          alert("Hata " + errText);
+          toast.error("Hata " + errText);
           return null;
         }
         return res.json();
       })
       .then((result) => {
         if (result && result.success) {
-          alert(result.message);
+          toast.success(result.message);
           fetchMyAssignments(); // İADE başarılıysa listeyi yenile
         }
       })

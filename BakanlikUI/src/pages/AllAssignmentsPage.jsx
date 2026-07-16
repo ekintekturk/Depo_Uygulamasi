@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 
 function AllAssignmentsPage({ userRole }) {
   const [allAssignments, setAllAssignments] = useState([]);
@@ -13,7 +14,7 @@ function AllAssignmentsPage({ userRole }) {
       .then(async (res) => {
         if (!res.ok) {
           const errText = await res.text();
-          alert("🚨 API HATASI: " + res.status + " - " + errText);
+          toast.error("Sunucu hatası (" + res.status + "): " + errText);
           return null;
         }
         return res.json();
@@ -43,7 +44,7 @@ function AllAssignmentsPage({ userRole }) {
   // excel/csv çıktı alma kısmı
   const handleExport = () => {
     if (allAssignments.length === 0) {
-      alert("Dışa aktarılacak veri bulunamadı");
+      toast.error("Dışa aktarılacak veri bulunamadı");
       return;
     }
     // excelin en üstündeki başlıklar

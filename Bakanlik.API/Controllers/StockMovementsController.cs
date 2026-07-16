@@ -6,6 +6,9 @@ using Business.Abstract;
 
 namespace Bakanlik.API.Controllers
 {
+    // Bu iki etiket eksikti: endpoint /api/StockMovements/... yerine kok dizinde /getall olarak aciliyordu
+    [Route("api/[controller]")]
+    [ApiController]
     public class StockMovementsController : ControllerBase
     {
         private readonly IStockMovementService _stockMovementService;

@@ -1,4 +1,5 @@
 import { jwtDecode } from "jwt-decode";
+import toast from "react-hot-toast";
 import { useState } from "react";
 
 function LoginPage({ onLogin }) {
@@ -46,11 +47,11 @@ function LoginPage({ onLogin }) {
 
         localStorage.setItem("userRole", userRole); // rolü de ekliyoruz cüzdana
 
-        alert("Giriş başarılı! Hoşgeldiniz.");
+        toast.success("Giriş başarılı! Hoşgeldiniz.");
         onLogin(); // app.jsx kapıyı aç
       })
       .catch((err) => {
-        alert(err.message);
+        toast.error(err.message);
         setLoading(false); // hata varsa kilidi aç
       });
   };

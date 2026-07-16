@@ -5,7 +5,7 @@ function LogsPage() {
 
   const fetchLogs = () => {
     const token = localStorage.getItem("token");
-    fetch("/getall", {
+    fetch("/api/StockMovements/getall", {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -40,7 +40,7 @@ function LogsPage() {
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        🗄️ TİF Sistem İşlem Geçmişi
+        <i className="bi bi-archive me-2"></i>TİF Sistem İşlem Geçmişi
       </h3>
       <div className="card shadow-sm border-secondary">
         <div className="card-header bg-secondary text-white fw-bold">

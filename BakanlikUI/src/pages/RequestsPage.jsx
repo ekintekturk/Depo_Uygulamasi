@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 
 function RequestsPage({ userRole }) {
   const [requests, setRequests] = useState([]);
@@ -31,9 +32,8 @@ function RequestsPage({ userRole }) {
     })
       .then((res) => res.json())
       .then((result) => {
-        alert(
-          result.success ? "✅ " + result.message : "Hata: " + result.message,
-        );
+        if (result.success) toast.success(result.message);
+        else toast.error("Hata: " + result.message);
         if (result.success) fetchRequests(); // Sadece tabloyu yenile
       });
   };
@@ -51,9 +51,8 @@ function RequestsPage({ userRole }) {
     )
       .then((res) => res.json())
       .then((result) => {
-        alert(
-          result.success ? "❌ " + result.message : "Hata: " + result.message,
-        );
+        if (result.success) toast.success(result.message);
+        else toast.error("Hata: " + result.message);
         if (result.success) fetchRequests();
       });
   };
@@ -67,9 +66,8 @@ function RequestsPage({ userRole }) {
     })
       .then((res) => res.json())
       .then((result) => {
-        alert(
-          result.success ? "➡️ " + result.message : "Hata: " + result.message,
-        );
+        if (result.success) toast.success(result.message);
+        else toast.error("Hata: " + result.message);
         if (result.success) fetchRequests();
       });
   };

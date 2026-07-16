@@ -48,8 +48,17 @@ function App() {
         {/* SAĞ İÇERİK ALANI (Değişen Kısım) */}
         <div className="d-flex flex-column flex-grow-1 overflow-auto">
           <header className="bg-white shadow-sm p-3 mb-4 d-flex justify-content-between align-items-center">
-            <h5 className="m-0 text-muted">Depo Yönetim Sistemi</h5>
-            <small className="text-secondary">Aktif Oturum: {role}</small>
+            <h5 className="m-0 fw-bold" style={{ color: "var(--marka)" }}>
+              Depo & Zimmet Yönetim Sistemi
+            </h5>
+            <span className="badge text-bg-light border">
+              <i className="bi bi-person-circle me-1"></i>
+              {role === "Admin"
+                ? "Yönetici"
+                : role === "Supervisor"
+                  ? "Amir"
+                  : "Personel"}
+            </span>
           </header>
 
           {/* DİNAMİK SAYFALARIN GELDİĞİ YER */}

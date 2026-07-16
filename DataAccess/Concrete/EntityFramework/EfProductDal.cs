@@ -11,7 +11,9 @@ namespace DataAccess.Concrete.EntityFramework
 {// Formül: Base Sınıfın Gücü (CRUD) + Interface İmzası
     public class EfProductDal : EfEntityRepositoryBase<Product, MinistryContext>, IProductDal
     {
-        // İçine kod yazmana gerek yok!
-        // Ekleme, Silme, Güncelleme metodları EfEntityRepositoryBase'den miras geldi bile.
+        // CRUD metodlari base'den miras geliyor; context DI ile enjekte ediliyor.
+        public EfProductDal(MinistryContext context) : base(context)
+        {
+        }
     }
 }

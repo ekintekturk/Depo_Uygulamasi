@@ -9,8 +9,10 @@ using System.Threading.Tasks;
 
 namespace DataAccess.Concrete.EntityFramework
 {
-    public class EfCategoryDal :EfEntityRepositoryBase <Category,MinistryContext>,ICategoryDal
+    public class EfCategoryDal : EfEntityRepositoryBase<Category, MinistryContext>, ICategoryDal
     {
-
+        public EfCategoryDal(MinistryContext context) : base(context)
+        {
+        }
     }
 }

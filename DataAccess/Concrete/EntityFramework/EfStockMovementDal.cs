@@ -11,6 +11,8 @@ namespace DataAccess.Concrete.EntityFramework
 {
     public class EfStockMovementDal : EfEntityRepositoryBase<StockMovement, MinistryContext>, IStockMovementDal
     {
-
+        public EfStockMovementDal(MinistryContext context) : base(context)
+        {
+        }
     }
 }

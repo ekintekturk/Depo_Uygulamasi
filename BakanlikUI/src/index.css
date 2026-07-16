@@ -1,0 +1,115 @@
+/* ===== Depo & Zimmet Yonetim Sistemi tasarim sistemi ===== */
+
+/* --- Marka paleti: petrol mavisi (#0f4c5c) --- */
+:root {
+  --marka: #0f4c5c;
+  --marka-koyu: #0a3641;
+  --marka-acik: #e7f0f2;
+  --bs-primary: #0f4c5c;
+  --bs-primary-rgb: 15, 76, 92;
+  --bs-link-color: #0f4c5c;
+  --bs-link-color-rgb: 15, 76, 92;
+  --bs-link-hover-color: #0a3641;
+  --bs-link-hover-color-rgb: 10, 54, 65;
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --bs-body-bg: #f1f5f9;
+  --bs-body-color: #1e293b;
+}
+
+body {
+  background-color: #f1f5f9;
+  font-family: var(--bs-body-font-family);
+}
+
+.btn-primary {
+  --bs-btn-bg: #0f4c5c;
+  --bs-btn-border-color: #0f4c5c;
+  --bs-btn-hover-bg: #0a3641;
+  --bs-btn-hover-border-color: #0a3641;
+  --bs-btn-active-bg: #0a3641;
+  --bs-btn-active-border-color: #0a3641;
+  --bs-btn-disabled-bg: #0f4c5c;
+  --bs-btn-disabled-border-color: #0f4c5c;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #0f4c5c;
+  --bs-btn-border-color: #0f4c5c;
+  --bs-btn-hover-bg: #0f4c5c;
+  --bs-btn-hover-border-color: #0f4c5c;
+  --bs-btn-active-bg: #0f4c5c;
+  --bs-btn-active-border-color: #0f4c5c;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #7ba9b3;
+  box-shadow: 0 0 0 0.25rem rgba(15, 76, 92, 0.12);
+}
+
+/* --- Kartlar ve tablolar --- */
+.card {
+  border-radius: 14px;
+}
+
+.table thead th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  font-weight: 600;
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+
+/* --- Kenar menu (acik tema) --- */
+.side-link {
+  color: #475569 !important;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.side-link:hover {
+  background-color: var(--marka-acik);
+  color: var(--marka) !important;
+}
+
+.side-link.aktif {
+  background-color: var(--marka);
+  color: #fff !important;
+}
+
+.side-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 0 14px;
+  margin: 12px 0 4px;
+}
+
+/* --- Istatistik kartlari --- */
+.stat-card {
+  border: 0;
+  border-radius: 14px;
+}
+
+.icon-chip {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}

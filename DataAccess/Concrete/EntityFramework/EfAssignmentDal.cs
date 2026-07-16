@@ -11,6 +11,8 @@ namespace DataAccess.Concrete.EntityFramework
 {
    public class EfAssignmentDal : EfEntityRepositoryBase<Assignment, MinistryContext>, IAssignmentDal
     {
-
+        public EfAssignmentDal(MinistryContext context) : base(context)
+        {
+        }
     }
 }

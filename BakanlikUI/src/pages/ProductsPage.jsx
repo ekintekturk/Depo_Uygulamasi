@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 
 function ProductsPage({ userRole }) {
   const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -19,7 +21,7 @@ function ProductsPage({ userRole }) {
   });
 
   const handleAuthError = () => {
-    alert("Oturum süreniz doldu veya yetkiniz reddedildi!");
+    toast.error("Oturum süreniz doldu veya yetkiniz reddedildi!");
     localStorage.removeItem("token");
     window.location.href = "/";
   };
@@ -58,7 +60,7 @@ function ProductsPage({ userRole }) {
       .then((res) => res.json())
       .then((result) => {
         if (result.success) {
-          alert("✅ " + result.message);
+          toast.success(result.message);
           fetchProducts();
           // Formu sıfırlarken isDemirbas'ı da sıfırlıyoruz
           setFormData({
@@ -70,7 +72,7 @@ function ProductsPage({ userRole }) {
             isDemirbas: false,
           });
         } else {
-          alert("⚠️ HATA: " + result.message);
+          toast.error("Hata: " + result.message);
         }
       });
   };
@@ -88,7 +90,7 @@ function ProductsPage({ userRole }) {
       })
       .then((result) => {
         if (result && result.success) {
-          alert("🗑️ " + result.message);
+          toast.success(result.message);
           fetchProducts();
         }
       });
@@ -113,17 +115,24 @@ function ProductsPage({ userRole }) {
       .then((res) => res.json())
       .then((result) => {
         if (result.success) {
-          alert("📦 " + result.message);
+          toast.success(result.message);
           setRequestData({ productId: "", quantity: 1, note: "" });
-        } else alert("⛔ Hata: " + result.message);
+        } else toast.error("Hata: " + result.message);
       });
   };
+
+  // Ada veya seri numarasina gore anlik filtreleme
+  const filteredProducts = products.filter((p) =>
+    `${p.name} ${p.serialNumber || ""}`
+      .toLocaleLowerCase("tr")
+      .includes(search.toLocaleLowerCase("tr")),
+  );
 
   return (
     <div className="row">
       <div className="col-12 mb-4">
         <h3 className="text-dark border-bottom pb-2">
-          📦 Ürünler ve Stok Yönetimi
+          <i className="bi bi-box-seam me-2"></i>Ürünler ve Stok Yönetimi
         </h3>
       </div>
 
@@ -233,7 +242,7 @@ function ProductsPage({ userRole }) {
                     className="form-check-label text-dark fw-bold"
                     htmlFor="isDemirbasCheck"
                   >
-                    🏷️ Zimmetlenebilir Demirbaş
+                    <i className="bi bi-tag me-1"></i>Zimmetlenebilir Demirbaş
                   </label>
                 </div>
 
@@ -246,8 +255,23 @@ function ProductsPage({ userRole }) {
 
       <div className="col-md-8">
         <div className="card shadow-sm">
+          <div className="p-3 border-bottom">
+            <div className="input-group" style={{ maxWidth: "320px" }}>
+              <span className="input-group-text bg-white border-end-0">
+                <i className="bi bi-search text-muted"></i>
+              </span>
+              <input
+                type="text"
+                className="form-control border-start-0"
+                placeholder="Ürün veya seri no ara..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="table-responsive">
           <table className="table table-striped table-hover mb-0">
-            <thead className="table-dark">
+            <thead className="table-light">
               <tr>
                 <th>Ürün Adı & Türü</th>
                 <th>Stok Durumu</th>
@@ -256,7 +280,7 @@ function ProductsPage({ userRole }) {
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => (
+              {filteredProducts.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <span className="fw-bold">{p.name}</span> <br />
@@ -267,11 +291,11 @@ function ProductsPage({ userRole }) {
                     {/* 3. TABLODA ROZET (BADGE) GÖSTERİMİ */}
                     {p.isDemirbas ? (
                       <span className="badge bg-warning text-dark mt-1">
-                        🏷️ Demirbaş
+                        <i className="bi bi-tag me-1"></i>Demirbaş
                       </span>
                     ) : (
                       <span className="badge bg-info text-dark mt-1">
-                        📦 Sarf Malzemesi
+                        <i className="bi bi-box me-1"></i>Sarf Malzemesi
                       </span>
                     )}
                   </td>
@@ -295,8 +319,21 @@ function ProductsPage({ userRole }) {
                   )}
                 </tr>
               ))}
+              {filteredProducts.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={userRole === "Admin" ? 4 : 3}
+                    className="text-center py-4 text-muted"
+                  >
+                    {search
+                      ? "Aramanızla eşleşen ürün bulunamadı."
+                      : "Kayıtlı ürün bulunmamaktadır."}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </div>
