@@ -76,6 +76,10 @@ function Sidebar({ userRole, onLogout, onNavigate }) {
             )}
           </>
         )}
+        <span className="side-label">Hesap</span>
+        <MenuLink to="/profile" icon="bi-person-gear">
+          Hesabım
+        </MenuLink>
       </ul>
 
       {/* ALT BLOK */}

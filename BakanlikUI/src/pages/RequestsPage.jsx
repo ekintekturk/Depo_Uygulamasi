@@ -3,6 +3,9 @@ import toast from "react-hot-toast";
 
 function RequestsPage({ userRole }) {
   const [requests, setRequests] = useState([]);
+  const [filtre, setFiltre] = useState("hepsi");
+  const [redModal, setRedModal] = useState(null); // reddedilecek talep id'si
+  const [redSebep, setRedSebep] = useState("");
   const [products, setProducts] = useState([]);
   const [personnel, setPersonnel] = useState([]);
 
@@ -56,24 +59,46 @@ function RequestsPage({ userRole }) {
       });
   };
 
+  // Reddetme artik cirkin window.prompt yerine sebep soran modal ile
   const handleReject = (id) => {
-    const reason = window.prompt("Reddetme sebebini yazınız:");
-    if (!reason) return;
-    const token = localStorage.getItem("token");
+    setRedSebep("");
+    setRedModal(id);
+  };
+
+  const handleRejectConfirm = (e) => {
+    e.preventDefault();
     fetch(
-      `/api/StockRequests/reject?id=${id}&reason=${encodeURIComponent(reason)}`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      },
+      `/api/StockRequests/reject?id=${redModal}&reason=${encodeURIComponent(redSebep)}`,
+      { method: "POST" },
     )
       .then((res) => res.json())
       .then((result) => {
         if (result.success) toast.success(result.message);
         else toast.error("Hata: " + result.message);
-        if (result.success) fetchRequests();
+        if (result.success) {
+          setRedModal(null);
+          fetchRequests();
+        }
       });
   };
+
+  const formatDate = (d) =>
+    d
+      ? new Date(d).toLocaleDateString("tr-TR", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "-";
+
+  // Durum filtresi
+  const filtreliTalepler = requests.filter((r) => {
+    if (filtre === "bekleyen") return r.status === 0 || r.status === 2;
+    if (filtre === "onayli") return r.status === 1;
+    if (filtre === "red") return r.status === -1;
+    return true;
+  });
 
   const handleForward = (id) => {
     if (!window.confirm("Admine sevk etmek istiyor musunuz?")) return;
@@ -93,14 +118,28 @@ function RequestsPage({ userRole }) {
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4"><i className="bi bi-inbox me-2"></i>Talep Yönetimi</h3>
-      <div className="card shadow-sm border-warning">
-        <div className="card-header bg-warning text-dark fw-bold">
-          Bekleyen / İşlem Görmüş Talepler
+      <div className="card shadow-sm">
+        <div className="p-3 border-bottom d-flex gap-2 flex-wrap">
+          {[
+            { k: "hepsi", ad: "Tümü" },
+            { k: "bekleyen", ad: "Bekleyenler" },
+            { k: "onayli", ad: "Onaylananlar" },
+            { k: "red", ad: "Reddedilenler" },
+          ].map((f) => (
+            <button
+              key={f.k}
+              className={`btn btn-sm ${filtre === f.k ? "btn-primary" : "btn-outline-secondary"}`}
+              onClick={() => setFiltre(f.k)}
+            >
+              {f.ad}
+            </button>
+          ))}
         </div>
-        <div className="table-responsive"><table className="table table-hover mb-0">
+        <div className="table-responsive"><table className="table table-hover mb-0 align-middle">
           <thead className="table-light">
             <tr>
               <th>ID</th>
+              <th>Tarih</th>
               <th>Miktar Bilgisi</th>
               <th>Gerekçe</th>
               <th>Durum</th>
@@ -108,9 +147,12 @@ function RequestsPage({ userRole }) {
             </tr>
           </thead>
           <tbody>
-            {requests.map((req) => (
+            {filtreliTalepler.map((req) => (
               <tr key={req.id}>
                 <td>#{req.id}</td>
+                <td className="small text-muted">
+                  {formatDate(req.createdDate)}
+                </td>
                 <td>
                   <span className="fw-semibold">
                     {urunAdi(req.productId)}
@@ -178,16 +220,76 @@ function RequestsPage({ userRole }) {
                 </td>
               </tr>
             ))}
-            {requests.length === 0 && (
+            {filtreliTalepler.length === 0 && (
               <tr>
-                <td colSpan="5" className="text-center text-muted">
-                  Bekleyen talep yok.
+                <td colSpan="6" className="text-center text-muted py-4">
+                  {requests.length > 0
+                    ? "Bu filtreye uyan talep yok."
+                    : "Henüz talep bulunmuyor."}
                 </td>
               </tr>
             )}
           </tbody>
         </table></div>
       </div>
+
+      {/* RED SEBEBI MODALI */}
+      {redModal && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setRedModal(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-x-circle text-danger me-2"></i>
+                  Talebi Reddet (#{redModal})
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setRedModal(null)}
+                ></button>
+              </div>
+              <form onSubmit={handleRejectConfirm}>
+                <div className="modal-body">
+                  <label className="form-label small fw-bold text-secondary">
+                    Reddetme Sebebi
+                  </label>
+                  <textarea
+                    className="form-control"
+                    rows="3"
+                    placeholder="Örn: Bütçe yetersizliği nedeniyle bu dönem karşılanamıyor"
+                    required
+                    value={redSebep}
+                    onChange={(e) => setRedSebep(e.target.value)}
+                  ></textarea>
+                  <small className="text-muted">
+                    Sebep, talebi açan personelin talep notuna eklenir.
+                  </small>
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setRedModal(null)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-danger">
+                    Talebi Reddet
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

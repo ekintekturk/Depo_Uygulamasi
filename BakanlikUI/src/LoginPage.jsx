@@ -47,6 +47,15 @@ function LoginPage({ onLogin }) {
 
         localStorage.setItem("userRole", userRole); // rolü de ekliyoruz cüzdana
 
+        // Token'daki ad-soyad bilgisini de saklayalim (ust barda gosterecegiz)
+        const userName =
+          decodedToken[
+            "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
+          ] ||
+          decodedToken.name ||
+          "";
+        localStorage.setItem("userName", userName);
+
         toast.success("Giriş başarılı! Hoşgeldiniz.");
         onLogin(); // app.jsx kapıyı aç
       })

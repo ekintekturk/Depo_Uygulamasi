@@ -5,6 +5,7 @@
 
     using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.Mvc;
+    using System.Security.Claims;
 
     [Route("api/[controller]")]
     [ApiController]
@@ -40,6 +41,22 @@
                 return Ok(token);
             }
             return BadRequest("Kayıt olunamadı.");
+        }
+
+        // Giris yapmis herkes KENDI sifresini degistirebilir
+        [HttpPost("changepassword")]
+        [Authorize]
+        public IActionResult ChangePassword(ChangePasswordDto dto)
+        {
+            var idClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(idClaim, out var userId))
+            {
+                return Unauthorized("Oturum bilgisi çözülemedi.");
+            }
+
+            var result = _authService.ChangePassword(userId, dto);
+            if (result.Success) return Ok(result);
+            return BadRequest(result);
         }
     }
 }

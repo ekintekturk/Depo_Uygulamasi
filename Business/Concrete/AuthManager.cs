@@ -1,5 +1,6 @@
 ﻿using Business.Abstract;
 using Core.helper; // Namespace ismine dikkat (büyük/küçük harf)
+using Core.Utilities.Results;
 using DataAccess.Abstract;
 using Entities.Concrete;
 using Entities.DTO;
@@ -61,5 +62,30 @@ public class AuthManager : IAuthService
 
         // TokenHelper burada user.Role'u okuyup token'a basacak
         return _tokenHelper.CreateToken(user);
+    }
+
+    // Giris yapmis kullanicinin kendi sifresini degistirmesi
+    public IResult ChangePassword(int userId, ChangePasswordDto dto)
+    {
+        var user = _userDal.Get(u => u.Id == userId);
+        if (user == null) return new ErrorResult("Kullanıcı bulunamadı.");
+
+        if (string.IsNullOrEmpty(dto.CurrentPassword) ||
+            !HashingHelper.VerifyPasswordHash(dto.CurrentPassword, user.PasswordHash, user.PasswordSalt))
+        {
+            return new ErrorResult("Mevcut şifreniz hatalı!");
+        }
+
+        if (string.IsNullOrEmpty(dto.NewPassword) || dto.NewPassword.Length < 6)
+        {
+            return new ErrorResult("Yeni şifre en az 6 karakter olmalıdır.");
+        }
+
+        HashingHelper.CreatePasswordHash(dto.NewPassword, out var yeniHash, out var yeniSalt);
+        user.PasswordHash = yeniHash;
+        user.PasswordSalt = yeniSalt;
+        _userDal.Update(user);
+
+        return new SuccessResult("Şifreniz başarıyla değiştirildi.");
     }
 }

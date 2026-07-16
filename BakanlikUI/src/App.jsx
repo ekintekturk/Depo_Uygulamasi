@@ -18,6 +18,7 @@ import AssignmentsPage from "./pages/AssignmentsPage";
 import DashboardPage from "./pages/DashboardPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import PersonnelPage from "./pages/PersonnelPage";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
@@ -33,6 +34,7 @@ function App() {
     localStorage.removeItem("token");
     localStorage.removeItem("expiration");
     localStorage.removeItem("userRole");
+    localStorage.removeItem("userName");
     setIsLoggedIn(false);
     setRole("User");
   };
@@ -77,6 +79,9 @@ function App() {
             </div>
             <span className="badge text-bg-light border">
               <i className="bi bi-person-circle me-1"></i>
+              {localStorage.getItem("userName")
+                ? `${localStorage.getItem("userName")} · `
+                : ""}
               {role === "Admin"
                 ? "Yönetici"
                 : role === "Supervisor"
@@ -142,6 +147,7 @@ function App() {
                   role === "Admin" ? <PersonnelPage /> : <Navigate to="/" />
                 }
               />
+              <Route path="/profile" element={<ProfilePage />} />
             </Routes>
           </main>
         </div>
