@@ -88,10 +88,60 @@ function AllAssignmentsPage({ userRole }) {
     document.body.removeChild(link);
   };
 
+  // Zimmet tutanagini yazdirma penceresinde acar (kullanici PDF olarak kaydedebilir)
+  const handleTutanak = (a) => {
+    const pencere = window.open("", "_blank", "width=800,height=900");
+    if (!pencere) {
+      toast.error("Tarayıcı açılır pencereyi engelledi.");
+      return;
+    }
+    pencere.document.write(`<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Zimmet Tutanağı #${a.id}</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; padding: 40px; }
+  .baslik { text-align: center; border-bottom: 3px double #0f4c5c; padding-bottom: 16px; margin-bottom: 24px; }
+  .baslik h2 { margin: 0; color: #0f4c5c; letter-spacing: 1px; }
+  .baslik p { margin: 4px 0 0; color: #64748b; font-size: 0.9rem; }
+  table { width: 100%; border-collapse: collapse; margin: 24px 0; }
+  td { border: 1px solid #cbd5e1; padding: 10px 14px; }
+  td:first-child { background: #f1f5f9; font-weight: 600; width: 40%; }
+  .aciklama { font-size: 0.9rem; line-height: 1.7; text-align: justify; margin: 24px 0 48px; }
+  .imzalar { display: flex; justify-content: space-between; margin-top: 60px; }
+  .imza { text-align: center; width: 40%; }
+  .imza .cizgi { border-top: 1px solid #1e293b; margin-top: 60px; padding-top: 8px; font-weight: 600; }
+</style></head><body>
+  <div class="baslik">
+    <h2>ZİMMET TUTANAĞI</h2>
+    <p>Depo &amp; Zimmet Yönetim Sistemi — Belge No: ZMT-${String(a.id).padStart(5, "0")}</p>
+  </div>
+  <table>
+    <tr><td>Zimmet Numarası</td><td>#${a.id}</td></tr>
+    <tr><td>Personel Sicil No</td><td>${a.userId}</td></tr>
+    <tr><td>Ürün Kodu</td><td>${a.productId}</td></tr>
+    <tr><td>Seri Numarası</td><td>${a.serialNumber || "Belirtilmemiş"}</td></tr>
+    <tr><td>Veriliş Tarihi</td><td>${formatDate(a.assignedDate)}</td></tr>
+    <tr><td>İade Tarihi</td><td>${a.returnDate ? formatDate(a.returnDate) : "—"}</td></tr>
+    <tr><td>Durum</td><td>${a.isActive ? "Aktif (Kullanımda)" : "İade Edildi"}</td></tr>
+  </table>
+  <p class="aciklama">
+    Yukarıda bilgileri yer alan demirbaş malzeme, çalışır ve eksiksiz durumda
+    tarafıma teslim edilmiştir. Malzemenin korunmasından, amacına uygun
+    kullanılmasından ve görev değişikliği veya ayrılış durumunda eksiksiz iade
+    edilmesinden sorumlu olduğumu kabul ederim.
+  </p>
+  <div class="imzalar">
+    <div class="imza"><div class="cizgi">Teslim Eden (Depo Yetkilisi)</div></div>
+    <div class="imza"><div class="cizgi">Teslim Alan (Personel)</div></div>
+  </div>
+  <script>window.onload = function () { window.print(); };</script>
+</body></html>`);
+    pencere.document.close();
+  };
+
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        🏢 Tüm Kurum Zimmetleri
+        <i className="bi bi-building me-2"></i>Tüm Kurum Zimmetleri
       </h3>
 
       <div className="card shadow-sm border-warning">
@@ -101,7 +151,7 @@ function AllAssignmentsPage({ userRole }) {
             onClick={handleExport}
             className="btn btn-sm btn-success fw-bold shadow-sm"
           >
-            📊 Excel (CSV) Olarak İndir
+            <i className="bi bi-filetype-csv me-1"></i>Excel (CSV) Olarak İndir
           </button>
         </div>
         <div className="card-body p-0">
@@ -115,6 +165,7 @@ function AllAssignmentsPage({ userRole }) {
                 <th>Veriliş Tarihi</th>
                 <th>İade Tarihi</th>
                 <th>Durum</th>
+                <th>Tutanak</th>
               </tr>
             </thead>
             <tbody>
@@ -143,11 +194,20 @@ function AllAssignmentsPage({ userRole }) {
                       <span className="badge bg-secondary">İade Edildi</span>
                     )}
                   </td>
+                  <td>
+                    <button
+                      onClick={() => handleTutanak(a)}
+                      className="btn btn-sm btn-outline-secondary"
+                      title="Zimmet tutanağını yazdır / PDF kaydet"
+                    >
+                      <i className="bi bi-printer"></i>
+                    </button>
+                  </td>
                 </tr>
               ))}
               {allAssignments.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="text-center text-muted py-4">
+                  <td colSpan="8" className="text-center text-muted py-4">
                     Sistemde kayıtlı hiçbir zimmet bulunmuyor.
                   </td>
                 </tr>

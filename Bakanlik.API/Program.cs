@@ -59,6 +59,7 @@ namespace Bakanlik.API
             builder.Services.AddScoped<IStockMovementDal, EfStockMovementDal>();
 
             builder.Services.AddScoped<ICategoryDal, EfCategoryDal>();
+            builder.Services.AddScoped<ICategoryService, CategoryManager>();
 
             builder.Services.AddScoped<IAssignmentService, AssignmentManager>();
             builder.Services.AddScoped<IAssignmentDal, EfAssignmentDal>();
@@ -73,6 +74,19 @@ namespace Bakanlik.API
             }
 
             // --- PIPELINE ---
+
+            // GUVENLIK: Beklenmeyen hatalarda kullaniciya temiz bir JSON doner,
+            // stack trace gibi ic detaylar disari sizmaz (detay sunucu logunda kalir).
+            app.UseExceptionHandler(hataApp =>
+            {
+                hataApp.Run(async context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    context.Response.ContentType = "application/json; charset=utf-8";
+                    await context.Response.WriteAsync(
+                        "{\"success\":false,\"message\":\"Sunucuda beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.\"}");
+                });
+            });
 
             if (app.Environment.IsDevelopment())
             {

@@ -46,6 +46,19 @@ namespace BakanlikAPI.Controllers
             return BadRequest(result);// React: result.message -> "Ürün ismi en az 2 karakter olmalıdır."
         }
 
+        // POST: api/products/update (mevcut urunun bilgilerini gunceller)
+        [HttpPost("update")]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Update(Product product)
+        {
+            var result = _productService.Update(product);
+            if (result.Success)
+            {
+                return Ok(result);
+            }
+            return BadRequest(result);
+        }
+
         [HttpPost("delete")]
         [Authorize(Roles = "Admin")]
         public IActionResult Delete(int id)

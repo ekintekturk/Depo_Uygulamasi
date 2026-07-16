@@ -3,7 +3,9 @@ import toast from "react-hot-toast";
 
 function ProductsPage({ userRole }) {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
+  const [editData, setEditData] = useState(null); // duzenleme modali
 
   const [formData, setFormData] = useState({
     name: "",
@@ -12,6 +14,7 @@ function ProductsPage({ userRole }) {
     criticalLevel: 5,
     serialNumber: "",
     isDemirbas: false,
+    categoryId: 0,
   });
 
   const [requestData, setRequestData] = useState({
@@ -42,20 +45,37 @@ function ProductsPage({ userRole }) {
       .catch((err) => console.error("Ürünler getirilemedi:", err));
   };
 
+  const fetchCategories = () => {
+    fetch("/api/Categories/getall")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((result) => {
+        if (result && result.success) setCategories(result.data);
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
   }, []);
+
+  // Kategori id'sinden adini bulur (0 veya eslesme yoksa null)
+  const kategoriAdi = (id) => categories.find((c) => c.id === id)?.name || null;
 
   const handleProductSubmit = (e) => {
     e.preventDefault();
-    const token = localStorage.getItem("token");
+    // Input'lar metin dondurur; API sayi bekleyen alanlari sayiya ceviriyoruz
+    const payload = {
+      ...formData,
+      stockQuantity: parseInt(formData.stockQuantity, 10) || 0,
+      price: parseFloat(formData.price) || 0,
+      criticalLevel: parseInt(formData.criticalLevel, 10) || 5,
+      categoryId: parseInt(formData.categoryId, 10) || 0,
+    };
     fetch("/api/Products/add", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(formData),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     })
       .then((res) => res.json())
       .then((result) => {
@@ -70,11 +90,40 @@ function ProductsPage({ userRole }) {
             criticalLevel: 5,
             serialNumber: "",
             isDemirbas: false,
+            categoryId: 0,
           });
         } else {
           toast.error("Hata: " + result.message);
         }
       });
+  };
+
+  // --- URUN DUZENLEME ---
+  const handleUpdateSubmit = (e) => {
+    e.preventDefault();
+    const payload = {
+      ...editData,
+      stockQuantity: parseInt(editData.stockQuantity, 10) || 0,
+      price: parseFloat(editData.price) || 0,
+      criticalLevel: parseInt(editData.criticalLevel, 10) || 5,
+      categoryId: parseInt(editData.categoryId, 10) || 0,
+    };
+    fetch("/api/Products/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (result.success) {
+          toast.success(result.message);
+          setEditData(null);
+          fetchProducts();
+        } else {
+          toast.error("Hata: " + result.message);
+        }
+      })
+      .catch(() => toast.error("Güncelleme sırasında bir hata oluştu."));
   };
 
   const handleDelete = (id) => {
@@ -227,6 +276,21 @@ function ProductsPage({ userRole }) {
                   }
                 />
 
+                <select
+                  className="form-select mb-2"
+                  value={formData.categoryId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, categoryId: e.target.value })
+                  }
+                >
+                  <option value={0}>Kategori seçin (opsiyonel)</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+
                 {/* 2. CHECKBOX EKLENDİ */}
                 <div className="form-check mb-3 text-start mt-2 border p-2 rounded bg-light">
                   <input
@@ -290,12 +354,17 @@ function ProductsPage({ userRole }) {
                     <br />
                     {/* 3. TABLODA ROZET (BADGE) GÖSTERİMİ */}
                     {p.isDemirbas ? (
-                      <span className="badge bg-warning text-dark mt-1">
+                      <span className="badge bg-warning text-dark mt-1 me-1">
                         <i className="bi bi-tag me-1"></i>Demirbaş
                       </span>
                     ) : (
-                      <span className="badge bg-info text-dark mt-1">
+                      <span className="badge bg-info text-dark mt-1 me-1">
                         <i className="bi bi-box me-1"></i>Sarf Malzemesi
+                      </span>
+                    )}
+                    {kategoriAdi(p.categoryId) && (
+                      <span className="badge bg-light text-secondary border mt-1">
+                        {kategoriAdi(p.categoryId)}
                       </span>
                     )}
                   </td>
@@ -309,12 +378,22 @@ function ProductsPage({ userRole }) {
                   <td>{p.price} ₺</td>
                   {userRole === "Admin" && (
                     <td>
-                      <button
-                        onClick={() => handleDelete(p.id)}
-                        className="btn btn-sm btn-outline-danger"
-                      >
-                        Sil
-                      </button>
+                      <div className="btn-group">
+                        <button
+                          onClick={() => setEditData({ ...p })}
+                          className="btn btn-sm btn-outline-primary"
+                          title="Düzenle"
+                        >
+                          <i className="bi bi-pencil"></i>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(p.id)}
+                          className="btn btn-sm btn-outline-danger"
+                          title="Sil"
+                        >
+                          <i className="bi bi-trash"></i>
+                        </button>
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -336,6 +415,155 @@ function ProductsPage({ userRole }) {
           </div>
         </div>
       </div>
+
+      {/* URUN DUZENLEME MODALI */}
+      {editData && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.5)" }}
+          onClick={() => setEditData(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-pencil-square me-2"></i>Ürünü Düzenle
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setEditData(null)}
+                ></button>
+              </div>
+              <form onSubmit={handleUpdateSubmit}>
+                <div className="modal-body">
+                  <label className="form-label small fw-bold text-secondary">
+                    Ürün Adı
+                  </label>
+                  <input
+                    className="form-control mb-2"
+                    required
+                    value={editData.name}
+                    onChange={(e) =>
+                      setEditData({ ...editData, name: e.target.value })
+                    }
+                  />
+                  <label className="form-label small fw-bold text-secondary">
+                    Seri No
+                  </label>
+                  <input
+                    className="form-control mb-2"
+                    value={editData.serialNumber || ""}
+                    onChange={(e) =>
+                      setEditData({ ...editData, serialNumber: e.target.value })
+                    }
+                  />
+                  <div className="row g-2">
+                    <div className="col-4">
+                      <label className="form-label small fw-bold text-secondary">
+                        Stok
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control mb-2"
+                        value={editData.stockQuantity}
+                        onChange={(e) =>
+                          setEditData({
+                            ...editData,
+                            stockQuantity: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="col-4">
+                      <label className="form-label small fw-bold text-secondary">
+                        Fiyat
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="form-control mb-2"
+                        value={editData.price}
+                        onChange={(e) =>
+                          setEditData({ ...editData, price: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="col-4">
+                      <label className="form-label small fw-bold text-secondary">
+                        Kritik Seviye
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control mb-2"
+                        value={editData.criticalLevel}
+                        onChange={(e) =>
+                          setEditData({
+                            ...editData,
+                            criticalLevel: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <label className="form-label small fw-bold text-secondary">
+                    Kategori
+                  </label>
+                  <select
+                    className="form-select mb-2"
+                    value={editData.categoryId || 0}
+                    onChange={(e) =>
+                      setEditData({ ...editData, categoryId: e.target.value })
+                    }
+                  >
+                    <option value={0}>Kategorisiz</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="form-check mt-2">
+                    <input
+                      type="checkbox"
+                      className="form-check-input"
+                      id="editDemirbas"
+                      checked={editData.isDemirbas}
+                      onChange={(e) =>
+                        setEditData({
+                          ...editData,
+                          isDemirbas: e.target.checked,
+                        })
+                      }
+                    />
+                    <label
+                      className="form-check-label fw-bold"
+                      htmlFor="editDemirbas"
+                    >
+                      <i className="bi bi-tag me-1"></i>Zimmetlenebilir Demirbaş
+                    </label>
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setEditData(null)}
+                  >
+                    Vazgeç
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Değişiklikleri Kaydet
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
-// Recharts kütüphanesinden grafikleri içeri aktarıyoruz
+import { useState, useEffect } from "react";
 import {
-  LineChart,
-  Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -11,255 +10,288 @@ import {
   PieChart,
   Pie,
   Cell,
+  Legend,
 } from "recharts";
 
 function DashboardPage() {
-  const [stats, setStats] = useState({
-    totalProducts: 0,
-    activeAssignments: 0,
-    pendingRequests: 0,
-    totalLogs: 0,
-  });
+  const [products, setProducts] = useState([]);
+  const [assignments, setAssignments] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [movements, setMovements] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // HATA TOLERANSLI (GÜVENLİ) VERİ ÇEKME İŞLEMİ
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      const token = localStorage.getItem("token");
-      const headers = { Authorization: `Bearer ${token}` };
-
-      let pCount = 0,
-        aCount = 0,
-        rCount = 0,
-        lCount = 0;
-
-      try {
-        // 1. Ürünleri Çek
-        const pRes = await fetch("/api/Products/getall", {
-          headers,
-        });
-        if (pRes.ok) {
-          const pData = await pRes.json();
-          pCount = pData.data?.length || 0;
+    const fetchAll = async () => {
+      // Yetki yoksa veya hata olursa sayfa patlamaz, o blok bos kalir.
+      // Token'i elle eklemiyoruz: api-setup.js her /api istegine otomatik ekliyor.
+      const guvenliCek = async (url) => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return [];
+          const sonuc = await res.json();
+          return sonuc.data || [];
+        } catch {
+          return [];
         }
+      };
 
-        // 2. Zimmetleri Çek (Yetkisizse hata fırlatmaz, sadece 0 sayar)
-        const aRes = await fetch(
-          "/api/Assignments/getall",
-          { headers },
-        );
-        if (aRes.ok) {
-          const aData = await aRes.json();
-          lCount = aData.data?.length || 0; // Toplam hareket
-          aCount = aData.data?.filter((a) => a.isActive).length || 0; // Sadece aktif olanlar
-        }
+      const [p, a, r, m] = await Promise.all([
+        guvenliCek("/api/Products/getall"),
+        guvenliCek("/api/Assignments/getall"),
+        guvenliCek("/api/StockRequests/getall"),
+        guvenliCek("/api/StockMovements/getall"),
+      ]);
 
-        // 3. Talepleri Çek
-        const rRes = await fetch("/api/Requests/getall", {
-          headers,
-        });
-
-        if (rRes.ok) {
-          const rData = await Rres.json();
-          rCount =
-            rData.data?.filter((r) => r.status === "Bekliyor").length || 0;
-        }
-
-        // Ekrana bas
-        setStats({
-          totalProducts: pCount,
-          activeAssignments: aCount,
-          pendingRequests: rCount,
-          totalLogs: lCount,
-        });
-      } catch (err) {
-        console.error("Dashboard verileri çekilirken hata oluştu:", err);
-      }
+      setProducts(p);
+      setAssignments(a);
+      setRequests(r);
+      setMovements(m);
+      setLoading(false);
     };
 
-    fetchDashboardData();
+    fetchAll();
   }, []);
 
-  // GRAFİK İÇİN DİNAMİK VERİLER
-  const pieData = [
-    { name: "Aktif Zimmet", value: stats.activeAssignments },
-    {
-      name: "Boşta Duran",
-      value: Math.max(0, stats.totalProducts - stats.activeAssignments),
-    },
-  ];
-  const PIE_COLORS = ["#0dcaf0", "#e9ecef"]; // Kurumsal Mavi ve Gri
+  // --- GERCEK VERIDEN TURETILEN OZETLER ---
+  const aktifZimmet = assignments.filter((a) => a.isActive).length;
+  const bekleyenTalep = requests.filter(
+    (r) => r.status === 0 || r.status === 2,
+  ).length;
+  const kritikUrunler = products.filter(
+    (p) => p.stockQuantity <= p.criticalLevel,
+  );
 
-  // Çizgi grafik için örnek veri (İleride backend'den aylık bazda çekilebilir)
-  const lineData = [
-    { name: "Oca", islem: Math.floor(stats.totalLogs * 0.2) },
-    { name: "Şub", islem: Math.floor(stats.totalLogs * 0.5) },
-    { name: "Mar", islem: stats.totalLogs },
-    { name: "Nis", islem: 0 },
-  ];
+  // Bar grafik: stogu en yuksek 8 urun (kritik seviyedekiler kirmizi)
+  const stokGrafik = [...products]
+    .sort((x, y) => y.stockQuantity - x.stockQuantity)
+    .slice(0, 8)
+    .map((p) => ({
+      ad: p.name.length > 16 ? p.name.slice(0, 15) + "…" : p.name,
+      stok: p.stockQuantity,
+      kritikMi: p.stockQuantity <= p.criticalLevel,
+    }));
+
+  // Pasta grafik: talep durum dagilimi
+  const durumSay = (s) => requests.filter((r) => r.status === s).length;
+  const talepGrafik = [
+    { name: "Amir Bekliyor", value: durumSay(0), renk: "#94a3b8" },
+    { name: "Admin Bekliyor", value: durumSay(2), renk: "#38bdf8" },
+    { name: "Onaylandı", value: durumSay(1), renk: "#22c55e" },
+    { name: "Reddedildi", value: durumSay(-1), renk: "#ef4444" },
+  ].filter((d) => d.value > 0);
+
+  if (loading) {
+    return (
+      <div className="text-center mt-5">
+        <div className="spinner-border" style={{ color: "var(--marka)" }}></div>
+        <p className="text-muted mt-2">Panel verileri yükleniyor...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="container-fluid py-4">
-      <h3 className="fw-bold mb-4" style={{ color: "#0f4c5c" }}>
-        📊 Genel Bakış ve Analiz
+    <div className="container-fluid py-2">
+      <h3 className="fw-bold mb-4" style={{ color: "var(--marka)" }}>
+        <i className="bi bi-speedometer2 me-2"></i>Genel Bakış ve Analiz
       </h3>
 
-      {/* 4'LÜ BİLGİ KARTLARI */}
+      {/* 4'LU BILGI KARTLARI */}
       <div className="row g-4 mb-4">
-        <div className="col-md-3">
-          <div className="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-primary border-4">
-            <div className="d-flex align-items-center">
-              <div className="p-3 rounded-circle bg-primary bg-opacity-10 text-primary me-3 fs-4">
-                📦
+        <div className="col-6 col-lg-3">
+          <div className="card stat-card shadow-sm h-100">
+            <div className="card-body d-flex align-items-center gap-3">
+              <div className="icon-chip bg-primary bg-opacity-10 text-primary">
+                <i className="bi bi-box-seam"></i>
               </div>
               <div>
-                <small
-                  className="text-muted fw-bold d-block"
-                  style={{ letterSpacing: "1px" }}
-                >
-                  TOPLAM ÜRÜN
-                </small>
-                <h2 className="fw-bolder m-0">{stats.totalProducts}</h2>
+                <div className="text-muted small fw-semibold">Toplam Ürün</div>
+                <h3 className="fw-bold m-0">{products.length}</h3>
               </div>
             </div>
           </div>
         </div>
-
-        <div className="col-md-3">
-          <div className="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-info border-4">
-            <div className="d-flex align-items-center">
-              <div className="p-3 rounded-circle bg-info bg-opacity-10 text-info me-3 fs-4">
-                🛡️
+        <div className="col-6 col-lg-3">
+          <div className="card stat-card shadow-sm h-100">
+            <div className="card-body d-flex align-items-center gap-3">
+              <div className="icon-chip bg-info bg-opacity-10 text-info">
+                <i className="bi bi-shield-check"></i>
               </div>
               <div>
-                <small
-                  className="text-muted fw-bold d-block"
-                  style={{ letterSpacing: "1px" }}
-                >
-                  AKTİF ZİMMET
-                </small>
-                <h2 className="fw-bolder m-0">{stats.activeAssignments}</h2>
+                <div className="text-muted small fw-semibold">Aktif Zimmet</div>
+                <h3 className="fw-bold m-0">{aktifZimmet}</h3>
               </div>
             </div>
           </div>
         </div>
-
-        <div className="col-md-3">
-          <div className="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-warning border-4">
-            <div className="d-flex align-items-center">
-              <div className="p-3 rounded-circle bg-warning bg-opacity-10 text-warning me-3 fs-4">
-                📥
+        <div className="col-6 col-lg-3">
+          <div className="card stat-card shadow-sm h-100">
+            <div className="card-body d-flex align-items-center gap-3">
+              <div className="icon-chip bg-warning bg-opacity-10 text-warning">
+                <i className="bi bi-inbox"></i>
               </div>
               <div>
-                <small
-                  className="text-muted fw-bold d-block"
-                  style={{ letterSpacing: "1px" }}
-                >
-                  BEKLEYEN TALEP
-                </small>
-                <h2 className="fw-bolder m-0">{stats.pendingRequests}</h2>
+                <div className="text-muted small fw-semibold">
+                  Bekleyen Talep
+                </div>
+                <h3 className="fw-bold m-0">{bekleyenTalep}</h3>
               </div>
             </div>
           </div>
         </div>
-
-        <div className="col-md-3">
-          <div className="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-secondary border-4">
-            <div className="d-flex align-items-center">
-              <div className="p-3 rounded-circle bg-secondary bg-opacity-10 text-secondary me-3 fs-4">
-                🗄️
+        <div className="col-6 col-lg-3">
+          <div className="card stat-card shadow-sm h-100">
+            <div className="card-body d-flex align-items-center gap-3">
+              <div className="icon-chip bg-secondary bg-opacity-10 text-secondary">
+                <i className="bi bi-arrow-left-right"></i>
               </div>
               <div>
-                <small
-                  className="text-muted fw-bold d-block"
-                  style={{ letterSpacing: "1px" }}
-                >
-                  TİF HAREKETİ
-                </small>
-                <h2 className="fw-bolder m-0">{stats.totalLogs}</h2>
+                <div className="text-muted small fw-semibold">TİF Hareketi</div>
+                <h3 className="fw-bold m-0">{movements.length}</h3>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* GRAFİKLER */}
-      <div className="row g-4">
-        {/* Çizgi Grafik */}
-        <div className="col-md-8">
-          <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-            <h5 className="fw-bold mb-4 text-dark">
-              Aylık İşlem Hacmi (Trend)
-            </h5>
-            <div style={{ width: "100%", height: 300 }}>
-              <ResponsiveContainer>
-                <LineChart
-                  data={lineData}
-                  margin={{ top: 5, right: 20, bottom: 5, left: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e0e0e0"
-                  />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ stroke: "#0f4c5c", strokeWidth: 2 }} />
-                  <Line
-                    type="monotone"
-                    dataKey="islem"
-                    stroke="#0f4c5c"
-                    strokeWidth={4}
-                    dot={{ r: 6, fill: "#0f4c5c" }}
-                    activeDot={{ r: 8 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+      {/* GRAFIKLER */}
+      <div className="row g-4 mb-4">
+        <div className="col-lg-8">
+          <div className="card stat-card shadow-sm p-4 h-100">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h5 className="fw-bold m-0 text-dark">Ürün Stok Seviyeleri</h5>
+              <small className="text-muted">
+                <span
+                  className="d-inline-block rounded-circle me-1"
+                  style={{
+                    width: 10,
+                    height: 10,
+                    backgroundColor: "#ef4444",
+                  }}
+                ></span>
+                kritik seviyede
+              </small>
             </div>
+            {stokGrafik.length === 0 ? (
+              <p className="text-muted text-center my-5">
+                Henüz ürün kaydı yok.
+              </p>
+            ) : (
+              <div style={{ width: "100%", height: 300 }}>
+                <ResponsiveContainer>
+                  <BarChart
+                    data={stokGrafik}
+                    margin={{ top: 5, right: 10, bottom: 45, left: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="#e2e8f0"
+                    />
+                    <XAxis
+                      dataKey="ad"
+                      axisLine={false}
+                      tickLine={false}
+                      interval={0}
+                      angle={-30}
+                      textAnchor="end"
+                      tick={{ fontSize: 11 }}
+                    />
+                    <YAxis axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: "rgba(15, 76, 92, 0.06)" }} />
+                    <Bar dataKey="stok" name="Stok" radius={[6, 6, 0, 0]}>
+                      {stokGrafik.map((girdi, i) => (
+                        <Cell
+                          key={i}
+                          fill={girdi.kritikMi ? "#ef4444" : "#0f4c5c"}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Pasta Grafik */}
-        <div className="col-md-4">
-          <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column align-items-center">
-            <h5 className="fw-bold mb-4 align-self-start text-dark">
-              Stok Doluluk Oranı
-            </h5>
-            <div style={{ width: "100%", height: 250 }}>
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={5}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={PIE_COLORS[index % PIE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-3 text-center">
-              <span className="fw-bolder fs-3 text-info">
-                %
-                {stats.totalProducts > 0
-                  ? Math.round(
-                      (stats.activeAssignments / stats.totalProducts) * 100,
-                    )
-                  : 0}
-              </span>
-              <p className="text-muted small m-0">Zimmetlenmiş Ürün Yüzdesi</p>
-            </div>
+        <div className="col-lg-4">
+          <div className="card stat-card shadow-sm p-4 h-100">
+            <h5 className="fw-bold mb-3 text-dark">Talep Durum Dağılımı</h5>
+            {talepGrafik.length === 0 ? (
+              <p className="text-muted text-center my-5">
+                Henüz talep kaydı yok.
+              </p>
+            ) : (
+              <div style={{ width: "100%", height: 280 }}>
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={talepGrafik}
+                      cx="50%"
+                      cy="45%"
+                      innerRadius={55}
+                      outerRadius={85}
+                      paddingAngle={4}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {talepGrafik.map((girdi, i) => (
+                        <Cell key={i} fill={girdi.renk} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend
+                      verticalAlign="bottom"
+                      iconType="circle"
+                      wrapperStyle={{ fontSize: "0.8rem" }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
+        </div>
+      </div>
+
+      {/* KRITIK STOK UYARILARI */}
+      <div className="card stat-card shadow-sm">
+        <div className="card-body">
+          <h5 className="fw-bold text-dark mb-3">
+            <i className="bi bi-exclamation-triangle text-danger me-2"></i>
+            Kritik Stok Uyarıları
+          </h5>
+          {kritikUrunler.length === 0 ? (
+            <p className="text-success m-0">
+              <i className="bi bi-check-circle me-2"></i>
+              Tüm ürünler güvenli stok seviyesinde.
+            </p>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-sm mb-0 align-middle">
+                <thead className="table-light">
+                  <tr>
+                    <th>Ürün</th>
+                    <th>Mevcut Stok</th>
+                    <th>Kritik Seviye</th>
+                    <th>Durum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kritikUrunler.map((p) => (
+                    <tr key={p.id}>
+                      <td className="fw-semibold">{p.name}</td>
+                      <td>{p.stockQuantity}</td>
+                      <td>{p.criticalLevel}</td>
+                      <td>
+                        <span className="badge bg-danger">
+                          Acil tedarik gerekli
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>

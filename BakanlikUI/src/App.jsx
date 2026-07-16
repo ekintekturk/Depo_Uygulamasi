@@ -16,6 +16,7 @@ import LogsPage from "./pages/LogsPage";
 import AllAssignmentsPage from "./pages/AllAssignmentsPage";
 import AssignmentsPage from "./pages/AssignmentsPage";
 import DashboardPage from "./pages/DashboardPage";
+import CategoriesPage from "./pages/CategoriesPage";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
@@ -128,6 +129,12 @@ function App() {
                 }
               />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route
+                path="/categories"
+                element={
+                  role === "Admin" ? <CategoriesPage /> : <Navigate to="/" />
+                }
+              />
             </Routes>
           </main>
         </div>

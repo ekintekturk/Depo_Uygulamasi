@@ -64,6 +64,11 @@ function Sidebar({ userRole, onLogout, onNavigate }) {
             <MenuLink to="/logs" icon="bi-archive">
               TİF İşlem Geçmişi
             </MenuLink>
+            {userRole === "Admin" && (
+              <MenuLink to="/categories" icon="bi-tags">
+                Kategoriler
+              </MenuLink>
+            )}
           </>
         )}
       </ul>
