@@ -24,8 +24,14 @@ window.fetch = async (girdi, ayarlar = {}) => {
 
   if (apiIstegi && cevap.status === 401 && token && !yonlendiriliyor) {
     yonlendiriliyor = true;
+    const dil = localStorage.getItem("dil"); // dil tercihi oturumdan bagimsiz yasar
     localStorage.clear();
-    toast.error("Oturum süreniz doldu, lütfen tekrar giriş yapın.");
+    if (dil) localStorage.setItem("dil", dil);
+    toast.error(
+      dil === "en"
+        ? "Your session has expired, please sign in again."
+        : "Oturum süreniz doldu, lütfen tekrar giriş yapın.",
+    );
     setTimeout(() => {
       window.location.href = "/";
     }, 1200);

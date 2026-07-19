@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
+import { useDil } from "../ceviri.jsx";
 
 function PersonnelPage() {
+  const { t } = useDil();
   const [personnel, setPersonnel] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -44,8 +46,8 @@ function PersonnelPage() {
   const rolRozeti = (rol) => {
     if (rol === "Admin") return <span className="badge bg-danger">Admin</span>;
     if (rol === "Supervisor")
-      return <span className="badge bg-primary">Amir</span>;
-    return <span className="badge bg-secondary">Personel</span>;
+      return <span className="badge bg-primary">{t("Amir")}</span>;
+    return <span className="badge bg-secondary">{t("Personel")}</span>;
   };
 
   const handleSubmit = (e) => {
@@ -75,10 +77,10 @@ function PersonnelPage() {
           setShowForm(false);
           fetchPersonnel();
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("Personel eklenirken bir hata oluştu."));
+      .catch(() => toast.error(t("Personel eklenirken bir hata oluştu.")));
   };
 
   // Personel duzenleme: ad, rol, amir, aktif/pasif
@@ -105,10 +107,10 @@ function PersonnelPage() {
           setEditData(null);
           fetchPersonnel();
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("Personel güncellenirken bir hata oluştu."));
+      .catch(() => toast.error(t("Personel güncellenirken bir hata oluştu.")));
   };
 
   // Sifresini unutan personele yeni gecici sifre belirleme (yalnizca Admin).
@@ -127,23 +129,24 @@ function PersonnelPage() {
           setSifreModal(null);
           setYeniSifre("");
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("Şifre sıfırlanırken bir hata oluştu."));
+      .catch(() => toast.error(t("Şifre sıfırlanırken bir hata oluştu.")));
   };
 
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
         <h3 className="text-dark m-0">
-          <i className="bi bi-people me-2"></i>Personel Yönetimi
+          <i className="bi bi-people me-2"></i>
+          {t("Personel Yönetimi")}
         </h3>
         <button
           className={`btn ${showForm ? "btn-outline-danger" : "btn-primary"}`}
           onClick={() => setShowForm(!showForm)}
         >
-          {showForm ? "İptal" : "+ Yeni Personel"}
+          {showForm ? t("İptal") : t("+ Yeni Personel")}
         </button>
       </div>
 
@@ -153,7 +156,7 @@ function PersonnelPage() {
             <form onSubmit={handleSubmit} className="row g-3">
               <div className="col-md-4">
                 <label className="form-label small fw-bold text-secondary">
-                  Ad Soyad
+                  {t("Ad Soyad")}
                 </label>
                 <input
                   className="form-control"
@@ -167,7 +170,7 @@ function PersonnelPage() {
               </div>
               <div className="col-md-4">
                 <label className="form-label small fw-bold text-secondary">
-                  Kurum E-postası
+                  {t("Kurum E-postası")}
                 </label>
                 <input
                   type="email"
@@ -182,12 +185,12 @@ function PersonnelPage() {
               </div>
               <div className="col-md-4">
                 <label className="form-label small fw-bold text-secondary">
-                  Geçici Şifre
+                  {t("Geçici Şifre")}
                 </label>
                 <input
                   type="password"
                   className="form-control"
-                  placeholder="En az 6 karakter"
+                  placeholder={t("En az 6 karakter")}
                   required
                   minLength={6}
                   value={formData.password}
@@ -198,7 +201,7 @@ function PersonnelPage() {
               </div>
               <div className="col-md-4">
                 <label className="form-label small fw-bold text-secondary">
-                  Rol
+                  {t("Rol")}
                 </label>
                 <select
                   className="form-select"
@@ -207,14 +210,14 @@ function PersonnelPage() {
                     setFormData({ ...formData, role: e.target.value })
                   }
                 >
-                  <option value="User">Personel</option>
-                  <option value="Supervisor">Amir</option>
+                  <option value="User">{t("Personel")}</option>
+                  <option value="Supervisor">{t("Amir")}</option>
                   <option value="Admin">Admin</option>
                 </select>
               </div>
               <div className="col-md-4">
                 <label className="form-label small fw-bold text-secondary">
-                  Bağlı Olduğu Amir
+                  {t("Bağlı Olduğu Amir")}
                 </label>
                 <select
                   className="form-select"
@@ -223,17 +226,18 @@ function PersonnelPage() {
                     setFormData({ ...formData, supervisorId: e.target.value })
                   }
                 >
-                  <option value="">Amiri yok</option>
+                  <option value="">{t("Amiri yok")}</option>
                   {amirAdaylari.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.role === "Admin" ? "Admin" : "Amir"})
+                      {p.fullName} ({p.role === "Admin" ? "Admin" : t("Amir")})
                     </option>
                   ))}
                 </select>
               </div>
               <div className="col-md-4 d-flex align-items-end">
                 <button type="submit" className="btn btn-primary w-100">
-                  <i className="bi bi-person-plus me-1"></i>Personeli Oluştur
+                  <i className="bi bi-person-plus me-1"></i>
+                  {t("Personeli Oluştur")}
                 </button>
               </div>
             </form>
@@ -254,12 +258,12 @@ function PersonnelPage() {
             <table className="table table-hover mb-0 align-middle">
               <thead className="table-light">
                 <tr>
-                  <th className="ps-3">Ad Soyad</th>
-                  <th>E-posta</th>
-                  <th>Rol</th>
-                  <th>Bağlı Olduğu Amir</th>
-                  <th>Durum</th>
-                  <th>İşlem</th>
+                  <th className="ps-3">{t("Ad Soyad")}</th>
+                  <th>{t("E-posta")}</th>
+                  <th>{t("Rol")}</th>
+                  <th>{t("Bağlı Olduğu Amir")}</th>
+                  <th>{t("Durum")}</th>
+                  <th>{t("İşlem")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -273,9 +277,9 @@ function PersonnelPage() {
                     </td>
                     <td>
                       {p.status ? (
-                        <span className="badge bg-success">Aktif</span>
+                        <span className="badge bg-success">{t("Aktif")}</span>
                       ) : (
-                        <span className="badge bg-secondary">Pasif</span>
+                        <span className="badge bg-secondary">{t("Pasif")}</span>
                       )}
                     </td>
                     <td>
@@ -288,7 +292,7 @@ function PersonnelPage() {
                             })
                           }
                           className="btn btn-sm btn-outline-primary"
-                          title="Düzenle"
+                          title={t("Düzenle")}
                         >
                           <i className="bi bi-pencil"></i>
                         </button>
@@ -298,7 +302,7 @@ function PersonnelPage() {
                             setSifreModal(p);
                           }}
                           className="btn btn-sm btn-outline-warning"
-                          title="Şifre sıfırla (yeni geçici şifre belirle)"
+                          title={t("Şifre sıfırla (yeni geçici şifre belirle)")}
                         >
                           <i className="bi bi-key"></i>
                         </button>
@@ -333,7 +337,7 @@ function PersonnelPage() {
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">
                   <i className="bi bi-key text-warning me-2"></i>
-                  Şifre Sıfırla — {sifreModal.fullName}
+                  {t("Şifre Sıfırla")} — {sifreModal.fullName}
                 </h5>
                 <button
                   type="button"
@@ -344,17 +348,17 @@ function PersonnelPage() {
               <form onSubmit={handleSifreSifirla}>
                 <div className="modal-body">
                   <p className="text-muted small">
-                    Şifresini unutan personel için yeni bir geçici şifre
-                    belirleyin. Personel giriş yaptıktan sonra "Hesabım"
-                    sayfasından kendi şifresini seçmelidir.
+                    {t(
+                      'Şifresini unutan personel için yeni bir geçici şifre belirleyin. Personel giriş yaptıktan sonra "Hesabım" sayfasından kendi şifresini seçmelidir.',
+                    )}
                   </p>
                   <label className="form-label small fw-bold text-secondary">
-                    Yeni Geçici Şifre
+                    {t("Yeni Geçici Şifre")}
                   </label>
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="En az 6 karakter"
+                    placeholder={t("En az 6 karakter")}
                     required
                     minLength={6}
                     value={yeniSifre}
@@ -367,10 +371,11 @@ function PersonnelPage() {
                     className="btn btn-outline-secondary"
                     onClick={() => setSifreModal(null)}
                   >
-                    Vazgeç
+                    {t("Vazgeç")}
                   </button>
                   <button type="submit" className="btn btn-warning">
-                    <i className="bi bi-key me-1"></i>Şifreyi Sıfırla
+                    <i className="bi bi-key me-1"></i>
+                    {t("Şifreyi Sıfırla")}
                   </button>
                 </div>
               </form>
@@ -394,7 +399,7 @@ function PersonnelPage() {
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">
                   <i className="bi bi-person-gear me-2"></i>
-                  Personeli Düzenle — {editData.email}
+                  {t("Personeli Düzenle")} — {editData.email}
                 </h5>
                 <button
                   type="button"
@@ -405,7 +410,7 @@ function PersonnelPage() {
               <form onSubmit={handleUpdateSubmit}>
                 <div className="modal-body">
                   <label className="form-label small fw-bold text-secondary">
-                    Ad Soyad
+                    {t("Ad Soyad")}
                   </label>
                   <input
                     className="form-control mb-2"
@@ -419,7 +424,7 @@ function PersonnelPage() {
                   <div className="row g-2">
                     <div className="col-6">
                       <label className="form-label small fw-bold text-secondary">
-                        Rol
+                        {t("Rol")}
                       </label>
                       <select
                         className="form-select mb-2"
@@ -428,14 +433,14 @@ function PersonnelPage() {
                           setEditData({ ...editData, role: e.target.value })
                         }
                       >
-                        <option value="User">Personel</option>
-                        <option value="Supervisor">Amir</option>
+                        <option value="User">{t("Personel")}</option>
+                        <option value="Supervisor">{t("Amir")}</option>
                         <option value="Admin">Admin</option>
                       </select>
                     </div>
                     <div className="col-6">
                       <label className="form-label small fw-bold text-secondary">
-                        Bağlı Olduğu Amir
+                        {t("Bağlı Olduğu Amir")}
                       </label>
                       <select
                         className="form-select mb-2"
@@ -447,13 +452,13 @@ function PersonnelPage() {
                           })
                         }
                       >
-                        <option value="">Amiri yok</option>
+                        <option value="">{t("Amiri yok")}</option>
                         {amirAdaylari
                           .filter((a) => a.id !== editData.id)
                           .map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.fullName} (
-                              {a.role === "Admin" ? "Admin" : "Amir"})
+                              {a.role === "Admin" ? "Admin" : t("Amir")})
                             </option>
                           ))}
                       </select>
@@ -473,11 +478,12 @@ function PersonnelPage() {
                       className="form-check-label fw-bold"
                       htmlFor="personelAktif"
                     >
-                      Hesap aktif
+                      {t("Hesap aktif")}
                     </label>
                     <small className="text-muted d-block">
-                      Pasif hesap sisteme giriş yapamaz (işten ayrılan personel
-                      için).
+                      {t(
+                        "Pasif hesap sisteme giriş yapamaz (işten ayrılan personel için).",
+                      )}
                     </small>
                   </div>
                 </div>
@@ -487,10 +493,10 @@ function PersonnelPage() {
                     className="btn btn-outline-secondary"
                     onClick={() => setEditData(null)}
                   >
-                    Vazgeç
+                    {t("Vazgeç")}
                   </button>
                   <button type="submit" className="btn btn-primary">
-                    Değişiklikleri Kaydet
+                    {t("Değişiklikleri Kaydet")}
                   </button>
                 </div>
               </form>

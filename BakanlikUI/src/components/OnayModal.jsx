@@ -10,7 +10,10 @@
 //     aksiyon: () => gercekSil(id),
 //   });
 //   <OnayModal ayar={onay} onKapat={() => setOnay(null)} />
+import { useDil } from "../ceviri.jsx";
+
 function OnayModal({ ayar, onKapat }) {
+  const { t } = useDil();
   if (!ayar) return null;
 
   const renk = ayar.renk || "danger";
@@ -38,7 +41,7 @@ function OnayModal({ ayar, onKapat }) {
           </div>
           <div className="modal-footer border-0 pt-0">
             <button className="btn btn-sm btn-outline-secondary" onClick={onKapat}>
-              Vazgeç
+              {t("Vazgeç")}
             </button>
             <button
               className={`btn btn-sm btn-${renk}`}
@@ -47,7 +50,7 @@ function OnayModal({ ayar, onKapat }) {
                 onKapat();
               }}
             >
-              {ayar.buton || "Onayla"}
+              {ayar.buton || t("Onayla")}
             </button>
           </div>
         </div>

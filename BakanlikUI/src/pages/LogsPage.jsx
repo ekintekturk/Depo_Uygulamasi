@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
+import { useDil } from "../ceviri.jsx";
 
 function LogsPage() {
+  const { t, yerel } = useDil();
   const [logs, setLogs] = useState([]);
   const [products, setProducts] = useState([]);
   const [baslangic, setBaslangic] = useState("");
@@ -37,7 +39,7 @@ function LogsPage() {
       hour: "2-digit",
       minute: "2-digit",
     };
-    return new Date(dateString).toLocaleDateString("tr-TR", options);
+    return new Date(dateString).toLocaleDateString(yerel, options);
   };
 
   // Tarih araligi + urun adi/aciklama aramasina gore filtre
@@ -62,7 +64,8 @@ function LogsPage() {
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        <i className="bi bi-archive me-2"></i>TİF Sistem İşlem Geçmişi
+        <i className="bi bi-archive me-2"></i>
+        {t("TİF Sistem İşlem Geçmişi")}
       </h3>
       <div className="card shadow-sm">
         <div className="p-3 border-bottom">
@@ -75,7 +78,7 @@ function LogsPage() {
                 <input
                   type="text"
                   className="form-control border-start-0"
-                  placeholder="Ürün veya açıklama ara..."
+                  placeholder={t("Ürün veya açıklama ara...")}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -86,7 +89,7 @@ function LogsPage() {
             </div>
             <div className="col-6 col-md-3">
               <label className="form-label small text-secondary mb-1">
-                Başlangıç
+                {t("Başlangıç")}
               </label>
               <input
                 type="date"
@@ -100,7 +103,7 @@ function LogsPage() {
             </div>
             <div className="col-6 col-md-3">
               <label className="form-label small text-secondary mb-1">
-                Bitiş
+                {t("Bitiş")}
               </label>
               <input
                 type="date"
@@ -122,7 +125,7 @@ function LogsPage() {
                   setSayfa(1);
                 }}
               >
-                Temizle
+                {t("Temizle")}
               </button>
             </div>
           </div>
@@ -137,11 +140,11 @@ function LogsPage() {
               style={{ position: "sticky", top: 0, zIndex: 1 }}
             >
               <tr>
-                <th className="ps-3">Tarih</th>
-                <th>Tipi</th>
-                <th>Ürün</th>
-                <th>Miktar</th>
-                <th>Açıklama</th>
+                <th className="ps-3">{t("Tarih")}</th>
+                <th>{t("Tipi")}</th>
+                <th>{t("Ürün")}</th>
+                <th>{t("Miktar")}</th>
+                <th>{t("Açıklama")}</th>
               </tr>
             </thead>
             <tbody>
@@ -155,7 +158,7 @@ function LogsPage() {
                       <span
                         className={`badge ${log.movementType === "Çıkış" ? "bg-danger" : "bg-success"}`}
                       >
-                        {log.movementType}
+                        {t(log.movementType)}
                       </span>
                     </td>
                     <td className="fw-semibold">{urunAdi(log.productId)}</td>
@@ -169,8 +172,8 @@ function LogsPage() {
                 <tr>
                   <td colSpan="5" className="text-center text-muted py-4">
                     {logs.length > 0
-                      ? "Filtrelere uyan kayıt bulunamadı."
-                      : "Henüz işlem kaydı yok."}
+                      ? t("Filtrelere uyan kayıt bulunamadı.")
+                      : t("Henüz işlem kaydı yok.")}
                   </td>
                 </tr>
               )}

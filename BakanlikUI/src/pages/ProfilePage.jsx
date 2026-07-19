@@ -1,7 +1,9 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
+import { useDil } from "../ceviri.jsx";
 
 function ProfilePage() {
+  const { t } = useDil();
   const [form, setForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -9,15 +11,19 @@ function ProfilePage() {
   });
   const [loading, setLoading] = useState(false);
 
-  const userName = localStorage.getItem("userName") || "Kullanıcı";
+  const userName = localStorage.getItem("userName") || t("Kullanıcı");
   const role = localStorage.getItem("userRole") || "User";
   const rolText =
-    role === "Admin" ? "Yönetici" : role === "Supervisor" ? "Amir" : "Personel";
+    role === "Admin"
+      ? t("Yönetici")
+      : role === "Supervisor"
+        ? t("Amir")
+        : t("Personel");
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (form.newPassword !== form.newPasswordAgain) {
-      toast.error("Yeni şifreler birbiriyle uyuşmuyor!");
+      toast.error(t("Yeni şifreler birbiriyle uyuşmuyor!"));
       return;
     }
     setLoading(true);
@@ -39,17 +45,18 @@ function ProfilePage() {
             newPasswordAgain: "",
           });
         } else {
-          toast.error("Hata: " + (result.message || "İşlem başarısız."));
+          toast.error(t("Hata: ") + (result.message || "İşlem başarısız."));
         }
       })
-      .catch(() => toast.error("Şifre değiştirilirken bir hata oluştu."))
+      .catch(() => toast.error(t("Şifre değiştirilirken bir hata oluştu.")))
       .finally(() => setLoading(false));
   };
 
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        <i className="bi bi-person-gear me-2"></i>Hesabım
+        <i className="bi bi-person-gear me-2"></i>
+        {t("Hesabım")}
       </h3>
 
       <div className="row g-4">
@@ -92,12 +99,13 @@ function ProfilePage() {
           <div className="card stat-card shadow-sm h-100">
             <div className="card-body">
               <h5 className="fw-bold mb-3">
-                <i className="bi bi-key me-2"></i>Şifre Değiştir
+                <i className="bi bi-key me-2"></i>
+                {t("Şifre Değiştir")}
               </h5>
               <form onSubmit={handleSubmit} className="row g-3">
                 <div className="col-12">
                   <label className="form-label small fw-bold text-secondary">
-                    Mevcut Şifre
+                    {t("Mevcut Şifre")}
                   </label>
                   <input
                     type="password"
@@ -111,7 +119,7 @@ function ProfilePage() {
                 </div>
                 <div className="col-md-6">
                   <label className="form-label small fw-bold text-secondary">
-                    Yeni Şifre
+                    {t("Yeni Şifre")}
                   </label>
                   <input
                     type="password"
@@ -126,7 +134,7 @@ function ProfilePage() {
                 </div>
                 <div className="col-md-6">
                   <label className="form-label small fw-bold text-secondary">
-                    Yeni Şifre (Tekrar)
+                    {t("Yeni Şifre (Tekrar)")}
                   </label>
                   <input
                     type="password"
@@ -145,7 +153,7 @@ function ProfilePage() {
                     className="btn btn-primary px-4"
                     disabled={loading}
                   >
-                    {loading ? "Kaydediliyor..." : "Şifreyi Güncelle"}
+                    {loading ? t("Kaydediliyor...") : t("Şifreyi Güncelle")}
                   </button>
                 </div>
               </form>

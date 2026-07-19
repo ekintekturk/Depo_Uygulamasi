@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
 import OnayModal from "../components/OnayModal";
+import { useDil } from "../ceviri.jsx";
 
 // "Taleplerim": personelin actigi taleplerin akibetini gordugu sayfa.
 // Talep Yonetimi'nden farki: SADECE kendi talepleri gelir (backend token'dan bulur)
 // ve islem butonu yoktur — durum takibi icindir.
 function MyRequestsPage() {
+  const { t, yerel } = useDil();
   const [requests, setRequests] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,15 +47,15 @@ function MyRequestsPage() {
           toast.success(result.message);
           guvenliCek("/api/StockRequests/getmyrequests", setRequests);
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("İptal sırasında bir hata oluştu."));
+      .catch(() => toast.error(t("İptal sırasında bir hata oluştu.")));
   };
 
   const formatDate = (d) =>
     d
-      ? new Date(d).toLocaleDateString("tr-TR", {
+      ? new Date(d).toLocaleDateString(yerel, {
           year: "numeric",
           month: "short",
           day: "numeric",
@@ -64,21 +66,35 @@ function MyRequestsPage() {
 
   const durumRozeti = (status) => {
     if (status === 0)
-      return <span className="badge bg-secondary">Amir Onayı Bekliyor</span>;
+      return (
+        <span className="badge bg-secondary">{t("Amir Onayı Bekliyor")}</span>
+      );
     if (status === 2)
-      return <span className="badge bg-info text-dark">Depo Onayı Bekliyor</span>;
+      return (
+        <span className="badge bg-info text-dark">
+          {t("Depo Onayı Bekliyor")}
+        </span>
+      );
     if (status === 1)
-      return <span className="badge bg-success">Onaylandı · Teslim Edildi</span>;
+      return (
+        <span className="badge bg-success">
+          {t("Onaylandı · Teslim Edildi")}
+        </span>
+      );
     if (status === -2)
-      return <span className="badge bg-dark-subtle text-dark">İptal Ettiniz</span>;
-    return <span className="badge bg-danger">Reddedildi</span>;
+      return (
+        <span className="badge bg-dark-subtle text-dark">
+          {t("İptal Ettiniz")}
+        </span>
+      );
+    return <span className="badge bg-danger">{t("Reddedildi")}</span>;
   };
 
   if (loading) {
     return (
       <div className="text-center mt-5">
         <div className="spinner-border" style={{ color: "var(--marka)" }}></div>
-        <p className="text-muted mt-2">Talepleriniz yükleniyor...</p>
+        <p className="text-muted mt-2">{t("Talepleriniz yükleniyor...")}</p>
       </div>
     );
   }
@@ -87,10 +103,12 @@ function MyRequestsPage() {
     <div>
       <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4 flex-wrap gap-2">
         <h3 className="text-dark m-0">
-          <i className="bi bi-send me-2"></i>Taleplerim
+          <i className="bi bi-send me-2"></i>
+          {t("Taleplerim")}
         </h3>
         <Link to="/" className="btn btn-primary btn-sm">
-          <i className="bi bi-plus-lg me-1"></i>Yeni Talep Oluştur
+          <i className="bi bi-plus-lg me-1"></i>
+          {t("Yeni Talep Oluştur")}
         </Link>
       </div>
 
@@ -99,12 +117,12 @@ function MyRequestsPage() {
           <table className="table table-hover mb-0 align-middle">
             <thead className="table-light">
               <tr>
-                <th className="ps-3">Tarih</th>
-                <th>Ürün</th>
-                <th>Adet</th>
-                <th>Gerekçe / Not</th>
-                <th>Durum</th>
-                <th>İşlem</th>
+                <th className="ps-3">{t("Tarih")}</th>
+                <th>{t("Ürün")}</th>
+                <th>{t("Adet")}</th>
+                <th>{t("Gerekçe / Not")}</th>
+                <th>{t("Durum")}</th>
+                <th>{t("İşlem")}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,18 +145,19 @@ function MyRequestsPage() {
                     {(r.status === 0 || r.status === 2) && (
                       <button
                         className="btn btn-sm btn-outline-secondary"
-                        title="Talebi geri çek"
+                        title={t("Talebi geri çek")}
                         onClick={() =>
                           setOnay({
-                            baslik: "Talebi İptal Et",
-                            mesaj: `"${urunAdi(r.productId)}" talebiniz geri çekilecek. Gerekirse yeniden talep açabilirsiniz.`,
-                            buton: "Talebi İptal Et",
+                            baslik: t("Talebi İptal Et"),
+                            mesaj: `"${urunAdi(r.productId)}" ${t("talebiniz geri çekilecek. Gerekirse yeniden talep açabilirsiniz.")}`,
+                            buton: t("Talebi İptal Et"),
                             ikon: "bi-x-circle",
                             aksiyon: () => handleCancel(r.id),
                           })
                         }
                       >
-                        <i className="bi bi-x-circle me-1"></i>İptal
+                        <i className="bi bi-x-circle me-1"></i>
+                        {t("İptal")}
                       </button>
                     )}
                   </td>
@@ -148,11 +167,12 @@ function MyRequestsPage() {
                 <tr>
                   <td colSpan="6" className="text-center text-muted py-5">
                     <i className="bi bi-inbox fs-2 d-block mb-2"></i>
-                    Henüz hiç talep oluşturmadınız.
+                    {t("Henüz hiç talep oluşturmadınız.")}
                     <br />
                     <small>
-                      "Ürünler ve Stok" sayfasındaki formdan malzeme talep
-                      edebilirsiniz.
+                      {t(
+                        '"Ürünler ve Stok" sayfasındaki formdan malzeme talep edebilirsiniz.',
+                      )}
                     </small>
                   </td>
                 </tr>
@@ -171,8 +191,9 @@ function MyRequestsPage() {
       {requests.some((r) => r.status === -1) && (
         <p className="text-muted small mt-3">
           <i className="bi bi-info-circle me-1"></i>
-          Reddedilen taleplerin red sebebi, talebin "Gerekçe / Not" alanına
-          eklenir.
+          {t(
+            'Reddedilen taleplerin red sebebi, talebin "Gerekçe / Not" alanına eklenir.',
+          )}
         </p>
       )}
 

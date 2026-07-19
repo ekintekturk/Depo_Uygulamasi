@@ -12,5 +12,13 @@ namespace Entities.Concrete
         public int CategoryId { get; set; }
 
         public bool IsDemirbas { get; set; }
+
+        // --- DEPO KONUMU (opsiyonel) ---
+        // Urunun depodaki fiziksel yeri: Koridor / Raf / Goz(Bolme).
+        // Or. Aisle="A", Shelf="3", Bin="12" -> "A · Raf 3 · Göz 12".
+        // Bos olabilir (eski urunler "Konumsuz" gorunur).
+        public string? Aisle { get; set; }   // Koridor
+        public string? Shelf { get; set; }   // Raf
+        public string? Bin { get; set; }     // Göz / Bölme
     }
 }

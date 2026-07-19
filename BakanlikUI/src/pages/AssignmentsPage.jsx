@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import OnayModal from "../components/OnayModal";
+import { useDil } from "../ceviri.jsx";
 
 function AssignmentsPage({ userRole }) {
+  const { t, yerel } = useDil();
   const [assignments, setAssignments] = useState([]);
   const [products, setProducts] = useState([]);
   const [onay, setOnay] = useState(null); // iade onay modali
@@ -66,7 +68,7 @@ function AssignmentsPage({ userRole }) {
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("tr-TR", {
+    return new Date(dateString).toLocaleDateString(yerel, {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -76,23 +78,24 @@ function AssignmentsPage({ userRole }) {
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        <i className="bi bi-shield-check me-2"></i>Üzerimdeki Zimmetler
+        <i className="bi bi-shield-check me-2"></i>
+        {t("Üzerimdeki Zimmetler")}
       </h3>
 
       <div className="card shadow-sm border-info">
         <div className="card-header bg-info text-dark fw-bold">
-          Demirbaş Listesi
+          {t("Demirbaş Listesi")}
         </div>
         <div className="card-body p-0">
           <div className="table-responsive"><table className="table table-hover mb-0 text-center align-middle">
             <thead className="table-light">
               <tr>
-                <th>Zimmet ID</th>
-                <th>Demirbaş</th>
-                <th>Seri Numarası</th>
-                <th>Zimmet Tarihi</th>
-                <th>Durum</th>
-                <th>İşlem</th> {/* YENİ EKLENEN BUTON KOLONU */}
+                <th>{t("Zimmet ID")}</th>
+                <th>{t("Demirbaş")}</th>
+                <th>{t("Seri Numarası")}</th>
+                <th>{t("Zimmet Tarihi")}</th>
+                <th>{t("Durum")}</th>
+                <th>{t("İşlem")}</th>
               </tr>
             </thead>
             <tbody>
@@ -102,15 +105,19 @@ function AssignmentsPage({ userRole }) {
                   <td className="fw-semibold">{urunAdi(a.productId)}</td>
                   <td>
                     <span className="text-muted">
-                      {a.serialNumber || "Yok"}
+                      {a.serialNumber || t("Yok")}
                     </span>
                   </td>
                   <td>{formatDate(a.assignedDate)}</td>
                   <td>
                     {a.isActive ? (
-                      <span className="badge bg-success">Üzerimde Aktif</span>
+                      <span className="badge bg-success">
+                        {t("Üzerimde Aktif")}
+                      </span>
                     ) : (
-                      <span className="badge bg-secondary">İade Edildi</span>
+                      <span className="badge bg-secondary">
+                        {t("İade Edildi")}
+                      </span>
                     )}
                   </td>
                   <td>
@@ -119,9 +126,9 @@ function AssignmentsPage({ userRole }) {
                       <button
                         onClick={() =>
                           setOnay({
-                            baslik: "Depoya İade Et",
-                            mesaj: `"${urunAdi(a.productId)}" üzerinizden düşülüp depo stoğuna geri eklenecek.`,
-                            buton: "İade Et",
+                            baslik: t("Depoya İade Et"),
+                            mesaj: `"${urunAdi(a.productId)}" ${t("üzerinizden düşülüp depo stoğuna geri eklenecek.")}`,
+                            buton: t("İade Et"),
                             renk: "danger",
                             ikon: "bi-arrow-return-left",
                             aksiyon: () => handleReturn(a.id),
@@ -129,7 +136,8 @@ function AssignmentsPage({ userRole }) {
                         }
                         className="btn btn-sm btn-outline-danger fw-bold"
                       >
-                        <i className="bi bi-arrow-return-left me-1"></i>İade Et
+                        <i className="bi bi-arrow-return-left me-1"></i>
+                        {t("İade Et")}
                       </button>
                     ) : (
                       <span className="text-muted small">
@@ -142,7 +150,7 @@ function AssignmentsPage({ userRole }) {
               {assignments.length === 0 && (
                 <tr>
                   <td colSpan="6" className="text-center text-muted py-4">
-                    Üzerinize kayıtlı herhangi bir zimmet bulunmuyor.
+                    {t("Üzerinize kayıtlı herhangi bir zimmet bulunmuyor.")}
                   </td>
                 </tr>
               )}

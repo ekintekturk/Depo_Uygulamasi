@@ -12,8 +12,10 @@ import {
   Cell,
   Legend,
 } from "recharts";
+import { useDil } from "../ceviri.jsx";
 
 function DashboardPage() {
+  const { t } = useDil();
   const [products, setProducts] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [requests, setRequests] = useState([]);
@@ -76,18 +78,18 @@ function DashboardPage() {
   // Pasta grafik: talep durum dagilimi
   const durumSay = (s) => requests.filter((r) => r.status === s).length;
   const talepGrafik = [
-    { name: "Amir Bekliyor", value: durumSay(0), renk: "#94a3b8" },
-    { name: "Admin Bekliyor", value: durumSay(2), renk: "#38bdf8" },
-    { name: "Onaylandı", value: durumSay(1), renk: "#22c55e" },
-    { name: "Reddedildi", value: durumSay(-1), renk: "#ef4444" },
-    { name: "İptal Edildi", value: durumSay(-2), renk: "#cbd5e1" },
+    { name: t("Amir Bekliyor"), value: durumSay(0), renk: "#94a3b8" },
+    { name: t("Admin Bekliyor"), value: durumSay(2), renk: "#38bdf8" },
+    { name: t("Onaylandı"), value: durumSay(1), renk: "#22c55e" },
+    { name: t("Reddedildi"), value: durumSay(-1), renk: "#ef4444" },
+    { name: t("İptal Edildi"), value: durumSay(-2), renk: "#cbd5e1" },
   ].filter((d) => d.value > 0);
 
   if (loading) {
     return (
       <div className="text-center mt-5">
         <div className="spinner-border" style={{ color: "var(--marka)" }}></div>
-        <p className="text-muted mt-2">Panel verileri yükleniyor...</p>
+        <p className="text-muted mt-2">{t("Panel verileri yükleniyor...")}</p>
       </div>
     );
   }
@@ -95,7 +97,8 @@ function DashboardPage() {
   return (
     <div className="container-fluid py-2">
       <h3 className="fw-bold mb-4" style={{ color: "var(--marka)" }}>
-        <i className="bi bi-speedometer2 me-2"></i>Genel Bakış ve Analiz
+        <i className="bi bi-speedometer2 me-2"></i>
+        {t("Genel Bakış ve Analiz")}
       </h3>
 
       {/* 4'LU BILGI KARTLARI */}
@@ -107,7 +110,9 @@ function DashboardPage() {
                 <i className="bi bi-box-seam"></i>
               </div>
               <div>
-                <div className="text-muted small fw-semibold">Toplam Ürün</div>
+                <div className="text-muted small fw-semibold">
+                  {t("Toplam Ürün")}
+                </div>
                 <h3 className="fw-bold m-0">{products.length}</h3>
               </div>
             </div>
@@ -120,7 +125,9 @@ function DashboardPage() {
                 <i className="bi bi-shield-check"></i>
               </div>
               <div>
-                <div className="text-muted small fw-semibold">Aktif Zimmet</div>
+                <div className="text-muted small fw-semibold">
+                  {t("Aktif Zimmet")}
+                </div>
                 <h3 className="fw-bold m-0">{aktifZimmet}</h3>
               </div>
             </div>
@@ -134,7 +141,7 @@ function DashboardPage() {
               </div>
               <div>
                 <div className="text-muted small fw-semibold">
-                  Bekleyen Talep
+                  {t("Bekleyen Talep")}
                 </div>
                 <h3 className="fw-bold m-0">{bekleyenTalep}</h3>
               </div>
@@ -148,7 +155,9 @@ function DashboardPage() {
                 <i className="bi bi-arrow-left-right"></i>
               </div>
               <div>
-                <div className="text-muted small fw-semibold">TİF Hareketi</div>
+                <div className="text-muted small fw-semibold">
+                  {t("TİF Hareketi")}
+                </div>
                 <h3 className="fw-bold m-0">{movements.length}</h3>
               </div>
             </div>
@@ -161,7 +170,9 @@ function DashboardPage() {
         <div className="col-lg-8">
           <div className="card stat-card shadow-sm p-4 h-100">
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold m-0 text-dark">Ürün Stok Seviyeleri</h5>
+              <h5 className="fw-bold m-0 text-dark">
+                {t("Ürün Stok Seviyeleri")}
+              </h5>
               <small className="text-muted">
                 <span
                   className="d-inline-block rounded-circle me-1"
@@ -171,12 +182,12 @@ function DashboardPage() {
                     backgroundColor: "#ef4444",
                   }}
                 ></span>
-                kritik seviyede
+                {t("kritik seviyede")}
               </small>
             </div>
             {stokGrafik.length === 0 ? (
               <p className="text-muted text-center my-5">
-                Henüz ürün kaydı yok.
+                {t("Henüz ürün kaydı yok.")}
               </p>
             ) : (
               <div style={{ width: "100%", height: 300 }}>
@@ -206,7 +217,7 @@ function DashboardPage() {
                         yuk && yuk[0] ? yuk[0].payload.tamAd : etiket
                       }
                     />
-                    <Bar dataKey="stok" name="Stok" radius={[6, 6, 0, 0]}>
+                    <Bar dataKey="stok" name={t("Stok")} radius={[6, 6, 0, 0]}>
                       {stokGrafik.map((girdi, i) => (
                         <Cell
                           key={i}
@@ -223,10 +234,12 @@ function DashboardPage() {
 
         <div className="col-lg-4">
           <div className="card stat-card shadow-sm p-4 h-100">
-            <h5 className="fw-bold mb-3 text-dark">Talep Durum Dağılımı</h5>
+            <h5 className="fw-bold mb-3 text-dark">
+              {t("Talep Durum Dağılımı")}
+            </h5>
             {talepGrafik.length === 0 ? (
               <p className="text-muted text-center my-5">
-                Henüz talep kaydı yok.
+                {t("Henüz talep kaydı yok.")}
               </p>
             ) : (
               <div style={{ width: "100%", height: 280 }}>
@@ -265,22 +278,22 @@ function DashboardPage() {
         <div className="card-body">
           <h5 className="fw-bold text-dark mb-3">
             <i className="bi bi-exclamation-triangle text-danger me-2"></i>
-            Kritik Stok Uyarıları
+            {t("Kritik Stok Uyarıları")}
           </h5>
           {kritikUrunler.length === 0 ? (
             <p className="text-success m-0">
               <i className="bi bi-check-circle me-2"></i>
-              Tüm ürünler güvenli stok seviyesinde.
+              {t("Tüm ürünler güvenli stok seviyesinde.")}
             </p>
           ) : (
             <div className="table-responsive">
               <table className="table table-sm mb-0 align-middle">
                 <thead className="table-light">
                   <tr>
-                    <th>Ürün</th>
-                    <th>Mevcut Stok</th>
-                    <th>Kritik Seviye</th>
-                    <th>Durum</th>
+                    <th>{t("Ürün")}</th>
+                    <th>{t("Mevcut Stok")}</th>
+                    <th>{t("Kritik Seviye")}</th>
+                    <th>{t("Durum")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -291,7 +304,7 @@ function DashboardPage() {
                       <td>{p.criticalLevel}</td>
                       <td>
                         <span className="badge bg-danger">
-                          Acil tedarik gerekli
+                          {t("Acil tedarik gerekli")}
                         </span>
                       </td>
                     </tr>

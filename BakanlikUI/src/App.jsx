@@ -20,8 +20,11 @@ import CategoriesPage from "./pages/CategoriesPage";
 import PersonnelPage from "./pages/PersonnelPage";
 import ProfilePage from "./pages/ProfilePage";
 import MyRequestsPage from "./pages/MyRequestsPage";
+import HesapMenusu from "./components/HesapMenusu";
+import { useDil, DilSecici } from "./ceviri.jsx";
 
 function App() {
+  const { t } = useDil();
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
   const [role, setRole] = useState(localStorage.getItem("userRole") || "User");
   const [menuAcik, setMenuAcik] = useState(false); // mobil menu durumu
@@ -50,11 +53,7 @@ function App() {
       <div className="d-flex vh-100 bg-light overflow-hidden">
         {/* SOL MENÜ (mobilde hamburger ile açılır) */}
         <div className={`sidebar-wrap ${menuAcik ? "acik" : ""}`}>
-          <Sidebar
-            userRole={role}
-            onLogout={handleLogout}
-            onNavigate={() => setMenuAcik(false)}
-          />
+          <Sidebar userRole={role} onNavigate={() => setMenuAcik(false)} />
         </div>
         {menuAcik && (
           <div
@@ -70,25 +69,18 @@ function App() {
               <button
                 className="btn btn-outline-secondary menu-btn"
                 onClick={() => setMenuAcik(true)}
-                aria-label="Menüyü aç"
+                aria-label={t("Menüyü aç")}
               >
                 <i className="bi bi-list fs-5"></i>
               </button>
               <h5 className="m-0 fw-bold" style={{ color: "var(--marka)" }}>
-                Depo & Zimmet Yönetim Sistemi
+                {t("Depo & Zimmet Yönetim Sistemi")}
               </h5>
             </div>
-            <span className="badge text-bg-light border">
-              <i className="bi bi-person-circle me-1"></i>
-              {localStorage.getItem("userName")
-                ? `${localStorage.getItem("userName")} · `
-                : ""}
-              {role === "Admin"
-                ? "Yönetici"
-                : role === "Supervisor"
-                  ? "Amir"
-                  : "Personel"}
-            </span>
+            <div className="d-flex align-items-center gap-2">
+              <DilSecici />
+              <HesapMenusu role={role} onLogout={handleLogout} />
+            </div>
           </header>
 
           {/* DİNAMİK SAYFALARIN GELDİĞİ YER */}

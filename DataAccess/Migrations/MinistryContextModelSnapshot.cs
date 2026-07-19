@@ -139,6 +139,12 @@ namespace DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Aisle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Bin")
+                        .HasColumnType("text");
+
                     b.Property<int>("CategoryId")
                         .HasColumnType("integer");
 
@@ -163,6 +169,9 @@ namespace DataAccess.Migrations
 
                     b.Property<string>("SerialNumber")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Shelf")
                         .HasColumnType("text");
 
                     b.Property<int>("StockQuantity")

@@ -1,13 +1,11 @@
 import { Link, useLocation } from "react-router-dom";
+import { useDil } from "../ceviri.jsx";
 
-function Sidebar({ userRole, onLogout, onNavigate }) {
+// Not: Cikis ve Hesabim artik ust bardaki HesapMenusu'nde (Amazon tarzi acilir kutu).
+// Boylece kenar menusunun dibinde sabit blok kalmadi; menu dogal akiyor.
+function Sidebar({ userRole, onNavigate }) {
   const location = useLocation();
-
-  const roleLabels = {
-    Admin: "Yönetici",
-    Supervisor: "Amir",
-    User: "Personel",
-  };
+  const { t } = useDil();
 
   // Tek yerden yonetilen menu linki: aktifse .aktif sinifi (index.css)
   const MenuLink = ({ to, icon, children }) => (
@@ -35,74 +33,52 @@ function Sidebar({ userRole, onLogout, onNavigate }) {
         ></i>
         <div>
           <div className="fw-bold lh-1" style={{ color: "var(--marka)" }}>
-            Depo & Zimmet
+            {t("Depo & Zimmet")}
           </div>
-          <small className="text-secondary">Yönetim Sistemi</small>
+          <small className="text-secondary">{t("Yönetim Sistemi")}</small>
         </div>
       </div>
 
-      <ul className="nav nav-pills flex-column mb-auto gap-1 mt-3">
+      {/* Cok kisa pencerede bu liste kendi icinde kayar (altta sabit blok yok) */}
+      <ul className="nav nav-pills flex-column gap-1 mt-3 menu-kaydir flex-grow-1">
         <MenuLink to="/dashboard" icon="bi-speedometer2">
-          Gösterge Paneli
+          {t("Gösterge Paneli")}
         </MenuLink>
         <MenuLink to="/" icon="bi-box-seam">
-          Ürünler ve Stok
+          {t("Ürünler ve Stok")}
         </MenuLink>
         <MenuLink to="/my-assignments" icon="bi-shield-check">
-          Zimmetlerim
+          {t("Zimmetlerim")}
         </MenuLink>
         <MenuLink to="/my-requests" icon="bi-send">
-          Taleplerim
+          {t("Taleplerim")}
         </MenuLink>
 
         {(userRole === "Admin" || userRole === "Supervisor") && (
           <>
-            <span className="side-label">Yönetim Paneli</span>
+            <span className="side-label">{t("Yönetim Paneli")}</span>
             <MenuLink to="/requests" icon="bi-inbox">
-              Talep Yönetimi
+              {t("Talep Yönetimi")}
             </MenuLink>
             <MenuLink to="/all-assignments" icon="bi-building">
-              Kurum Zimmetleri
+              {t("Kurum Zimmetleri")}
             </MenuLink>
             <MenuLink to="/logs" icon="bi-archive">
-              TİF İşlem Geçmişi
+              {t("TİF İşlem Geçmişi")}
             </MenuLink>
             {userRole === "Admin" && (
               <>
                 <MenuLink to="/categories" icon="bi-tags">
-                  Kategoriler
+                  {t("Kategoriler")}
                 </MenuLink>
                 <MenuLink to="/personnel" icon="bi-people">
-                  Personel
+                  {t("Personel")}
                 </MenuLink>
               </>
             )}
           </>
         )}
-        <span className="side-label">Hesap</span>
-        <MenuLink to="/profile" icon="bi-person-gear">
-          Hesabım
-        </MenuLink>
       </ul>
-
-      {/* ALT BLOK */}
-      <div className="border-top pt-3">
-        <div className="d-flex justify-content-between align-items-center mb-3 px-1">
-          <span className="small text-secondary">Oturum</span>
-          <span
-            className="badge px-3 py-2"
-            style={{ backgroundColor: "var(--marka-acik)", color: "var(--marka)" }}
-          >
-            {roleLabels[userRole] || userRole}
-          </span>
-        </div>
-        <button
-          onClick={onLogout}
-          className="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2"
-        >
-          <i className="bi bi-box-arrow-right"></i> Çıkış Yap
-        </button>
-      </div>
     </div>
   );
 }

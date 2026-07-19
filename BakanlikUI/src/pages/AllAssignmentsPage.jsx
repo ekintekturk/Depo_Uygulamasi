@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import Sayfalama, { dilimle } from "../components/Sayfalama";
+import { useDil } from "../ceviri.jsx";
+import { konumMetni } from "../konum.js";
 
 function AllAssignmentsPage({ userRole }) {
+  const { t, yerel } = useDil();
   const [allAssignments, setAllAssignments] = useState([]);
   const [personnel, setPersonnel] = useState([]);
   const [products, setProducts] = useState([]);
@@ -56,7 +59,7 @@ function AllAssignmentsPage({ userRole }) {
 
   const formatDate = (dateString) => {
     if (!dateString) return "-";
-    return new Date(dateString).toLocaleDateString("tr-TR", {
+    return new Date(dateString).toLocaleDateString(yerel, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -68,7 +71,7 @@ function AllAssignmentsPage({ userRole }) {
   // excel/csv çıktı alma kısmı
   const handleExport = () => {
     if (allAssignments.length === 0) {
-      toast.error("Dışa aktarılacak veri bulunamadı");
+      toast.error(t("Dışa aktarılacak veri bulunamadı"));
       return;
     }
     // excelin en üstündeki başlıklar
@@ -133,10 +136,10 @@ function AllAssignmentsPage({ userRole }) {
           fetchAllAssignments();
           guvenliCek("/api/Products/getall", setProducts); // stok degisti
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("Zimmet verilirken bir hata oluştu."));
+      .catch(() => toast.error(t("Zimmet verilirken bir hata oluştu.")));
   };
 
   // Zimmetlenebilecekler: aktif personel + stogu olan demirbaslar
@@ -149,7 +152,7 @@ function AllAssignmentsPage({ userRole }) {
   const handleTutanak = (a) => {
     const pencere = window.open("", "_blank", "width=800,height=900");
     if (!pencere) {
-      toast.error("Tarayıcı açılır pencereyi engelledi.");
+      toast.error(t("Tarayıcı açılır pencereyi engelledi."));
       return;
     }
     pencere.document.write(`<!doctype html>
@@ -198,27 +201,29 @@ function AllAssignmentsPage({ userRole }) {
   return (
     <div>
       <h3 className="text-dark border-bottom pb-2 mb-4">
-        <i className="bi bi-building me-2"></i>Tüm Kurum Zimmetleri
+        <i className="bi bi-building me-2"></i>
+        {t("Tüm Kurum Zimmetleri")}
       </h3>
 
       <div className="card shadow-sm border-warning">
         <div className="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <span>Genel Demirbaş Takip Tablosu</span>
+          <span>{t("Genel Demirbaş Takip Tablosu")}</span>
           <div className="d-flex gap-2">
             {userRole === "Admin" && (
               <button
                 onClick={() => setZimmetModal(true)}
                 className="btn btn-sm btn-primary fw-bold shadow-sm"
               >
-                <i className="bi bi-plus-lg me-1"></i>Yeni Zimmet Ver
+                <i className="bi bi-plus-lg me-1"></i>
+                {t("Yeni Zimmet Ver")}
               </button>
             )}
             <button
               onClick={handleExport}
               className="btn btn-sm btn-success fw-bold shadow-sm"
             >
-              <i className="bi bi-filetype-csv me-1"></i>Excel (CSV) Olarak
-              İndir
+              <i className="bi bi-filetype-csv me-1"></i>
+              {t("Excel (CSV) Olarak İndir")}
             </button>
           </div>
         </div>
@@ -226,14 +231,14 @@ function AllAssignmentsPage({ userRole }) {
           <div className="table-responsive"><table className="table table-hover table-striped mb-0 text-center align-middle">
             <thead className="table-light">
               <tr>
-                <th>Zimmet ID</th>
-                <th>Personel</th>
-                <th>Demirbaş</th>
-                <th>Seri No</th>
-                <th>Veriliş Tarihi</th>
-                <th>İade Tarihi</th>
-                <th>Durum</th>
-                <th>Tutanak</th>
+                <th>{t("Zimmet ID")}</th>
+                <th>{t("Personel")}</th>
+                <th>{t("Demirbaş")}</th>
+                <th>{t("Seri No")}</th>
+                <th>{t("Veriliş Tarihi")}</th>
+                <th>{t("İade Tarihi")}</th>
+                <th>{t("Durum")}</th>
+                <th>{t("Tutanak")}</th>
               </tr>
             </thead>
             <tbody>
@@ -249,7 +254,7 @@ function AllAssignmentsPage({ userRole }) {
                   <td className="fw-semibold">{urunAdi(a.productId)}</td>
                   <td>
                     <span className="text-muted">
-                      {a.serialNumber || "Yok"}
+                      {a.serialNumber || t("Yok")}
                     </span>
                   </td>
                   <td className="small">{formatDate(a.assignedDate)}</td>
@@ -257,17 +262,19 @@ function AllAssignmentsPage({ userRole }) {
                   <td>
                     {a.isActive ? (
                       <span className="badge bg-success">
-                        Aktif (Kullanımda)
+                        {t("Aktif (Kullanımda)")}
                       </span>
                     ) : (
-                      <span className="badge bg-secondary">İade Edildi</span>
+                      <span className="badge bg-secondary">
+                        {t("İade Edildi")}
+                      </span>
                     )}
                   </td>
                   <td>
                     <button
                       onClick={() => handleTutanak(a)}
                       className="btn btn-sm btn-outline-secondary"
-                      title="Zimmet tutanağını yazdır / PDF kaydet"
+                      title={t("Zimmet tutanağını yazdır / PDF kaydet")}
                     >
                       <i className="bi bi-printer"></i>
                     </button>
@@ -277,7 +284,7 @@ function AllAssignmentsPage({ userRole }) {
               {allAssignments.length === 0 && (
                 <tr>
                   <td colSpan="8" className="text-center text-muted py-4">
-                    Sistemde kayıtlı hiçbir zimmet bulunmuyor.
+                    {t("Sistemde kayıtlı hiçbir zimmet bulunmuyor.")}
                   </td>
                 </tr>
               )}
@@ -307,7 +314,7 @@ function AllAssignmentsPage({ userRole }) {
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">
                   <i className="bi bi-shield-plus text-primary me-2"></i>
-                  Yeni Zimmet Ver
+                  {t("Yeni Zimmet Ver")}
                 </h5>
                 <button
                   type="button"
@@ -318,12 +325,12 @@ function AllAssignmentsPage({ userRole }) {
               <form onSubmit={handleZimmetVer}>
                 <div className="modal-body">
                   <p className="text-muted small">
-                    Talep süreci olmadan doğrudan zimmet verir (örn. işe yeni
-                    başlayan personele laptop teslimi). Stok düşer, zimmet
-                    kaydı ve TİF hareketi otomatik oluşur.
+                    {t(
+                      "Talep süreci olmadan doğrudan zimmet verir (örn. işe yeni başlayan personele laptop teslimi). Stok düşer, zimmet kaydı ve TİF hareketi otomatik oluşur.",
+                    )}
                   </p>
                   <label className="form-label small fw-bold text-secondary">
-                    Personel
+                    {t("Personel")}
                   </label>
                   <select
                     className="form-select mb-3"
@@ -333,7 +340,7 @@ function AllAssignmentsPage({ userRole }) {
                       setZimmetData({ ...zimmetData, userId: e.target.value })
                     }
                   >
-                    <option value="">-- Personel Seçin --</option>
+                    <option value="">{t("-- Personel Seçin --")}</option>
                     {aktifPersonel.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.fullName} ({p.email})
@@ -341,7 +348,7 @@ function AllAssignmentsPage({ userRole }) {
                     ))}
                   </select>
                   <label className="form-label small fw-bold text-secondary">
-                    Demirbaş
+                    {t("Demirbaş")}
                   </label>
                   <select
                     className="form-select"
@@ -354,16 +361,31 @@ function AllAssignmentsPage({ userRole }) {
                       })
                     }
                   >
-                    <option value="">-- Demirbaş Seçin --</option>
+                    <option value="">{t("-- Demirbaş Seçin --")}</option>
                     {zimmetlenebilirUrunler.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} (Stok: {p.stockQuantity})
+                        {p.name} ({t("Stok")}: {p.stockQuantity})
+                        {konumMetni(p, t) ? ` — 📍 ${konumMetni(p, t)}` : ""}
                       </option>
                     ))}
                   </select>
+                  {/* Secili demirbasin konumu (personel malı nereden alacak) */}
+                  {zimmetData.productId &&
+                    (() => {
+                      const secili = zimmetlenebilirUrunler.find(
+                        (p) => String(p.id) === String(zimmetData.productId),
+                      );
+                      const yer = secili && konumMetni(secili, t);
+                      return yer ? (
+                        <div className="alert alert-primary bg-primary bg-opacity-10 border-0 small mt-2 mb-0">
+                          <i className="bi bi-geo-alt-fill me-1"></i>
+                          {t("Depo konumu")}: <strong>{yer}</strong>
+                        </div>
+                      ) : null;
+                    })()}
                   {zimmetlenebilirUrunler.length === 0 && (
                     <small className="text-danger d-block mt-2">
-                      Stokta zimmetlenebilir demirbaş bulunmuyor.
+                      {t("Stokta zimmetlenebilir demirbaş bulunmuyor.")}
                     </small>
                   )}
                 </div>
@@ -373,10 +395,11 @@ function AllAssignmentsPage({ userRole }) {
                     className="btn btn-outline-secondary"
                     onClick={() => setZimmetModal(false)}
                   >
-                    Vazgeç
+                    {t("Vazgeç")}
                   </button>
                   <button type="submit" className="btn btn-primary">
-                    <i className="bi bi-shield-check me-1"></i>Zimmetle
+                    <i className="bi bi-shield-check me-1"></i>
+                    {t("Zimmetle")}
                   </button>
                 </div>
               </form>

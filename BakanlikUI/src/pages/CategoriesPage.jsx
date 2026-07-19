@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import OnayModal from "../components/OnayModal";
+import { useDil } from "../ceviri.jsx";
 
 function CategoriesPage() {
+  const { t } = useDil();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -39,10 +41,10 @@ function CategoriesPage() {
           setShowForm(false);
           fetchCategories();
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("Kategori eklenirken bir hata oluştu."));
+      .catch(() => toast.error(t("Kategori eklenirken bir hata oluştu.")));
   };
 
   const handleUpdateSubmit = (e) => {
@@ -59,10 +61,10 @@ function CategoriesPage() {
           setEditData(null);
           fetchCategories();
         } else {
-          toast.error("Hata: " + result.message);
+          toast.error(t("Hata: ") + result.message);
         }
       })
-      .catch(() => toast.error("Kategori güncellenirken bir hata oluştu."));
+      .catch(() => toast.error(t("Kategori güncellenirken bir hata oluştu.")));
   };
 
   // Icinde urun olan kategoriyi backend zaten engeller; mesaji kullaniciya gosteririz
@@ -77,20 +79,21 @@ function CategoriesPage() {
           toast.error(result.message);
         }
       })
-      .catch(() => toast.error("Kategori silinirken bir hata oluştu."));
+      .catch(() => toast.error(t("Kategori silinirken bir hata oluştu.")));
   };
 
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
         <h3 className="text-dark m-0">
-          <i className="bi bi-tags me-2"></i>Kategori Yönetimi
+          <i className="bi bi-tags me-2"></i>
+          {t("Kategori Yönetimi")}
         </h3>
         <button
           className={`btn ${showForm ? "btn-outline-danger" : "btn-primary"}`}
           onClick={() => setShowForm(!showForm)}
         >
-          {showForm ? "İptal" : "+ Yeni Kategori"}
+          {showForm ? t("İptal") : t("+ Yeni Kategori")}
         </button>
       </div>
 
@@ -100,11 +103,11 @@ function CategoriesPage() {
             <form onSubmit={handleSubmit} className="row g-3">
               <div className="col-md-4">
                 <label className="form-label small fw-bold text-secondary">
-                  Kategori Adı
+                  {t("Kategori Adı")}
                 </label>
                 <input
                   className="form-control"
-                  placeholder="Örn: Bilgi İşlem Donanımı"
+                  placeholder={t("Örn: Bilgi İşlem Donanımı")}
                   required
                   value={formData.name}
                   onChange={(e) =>
@@ -114,11 +117,11 @@ function CategoriesPage() {
               </div>
               <div className="col-md-6">
                 <label className="form-label small fw-bold text-secondary">
-                  Açıklama
+                  {t("Açıklama")}
                 </label>
                 <input
                   className="form-control"
-                  placeholder="Kısa açıklama (opsiyonel)"
+                  placeholder={t("Kısa açıklama (opsiyonel)")}
                   value={formData.description}
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
@@ -127,7 +130,7 @@ function CategoriesPage() {
               </div>
               <div className="col-md-2 d-flex align-items-end">
                 <button type="submit" className="btn btn-primary w-100">
-                  Kaydet
+                  {t("Kaydet")}
                 </button>
               </div>
             </form>
@@ -149,9 +152,9 @@ function CategoriesPage() {
               <thead className="table-light">
                 <tr>
                   <th className="ps-3">#</th>
-                  <th>Kategori Adı</th>
-                  <th>Açıklama</th>
-                  <th>İşlem</th>
+                  <th>{t("Kategori Adı")}</th>
+                  <th>{t("Açıklama")}</th>
+                  <th>{t("İşlem")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,22 +168,22 @@ function CategoriesPage() {
                         <button
                           onClick={() => setEditData({ ...c })}
                           className="btn btn-sm btn-outline-primary"
-                          title="Düzenle"
+                          title={t("Düzenle")}
                         >
                           <i className="bi bi-pencil"></i>
                         </button>
                         <button
                           onClick={() =>
                             setOnay({
-                              baslik: "Kategoriyi Sil",
-                              mesaj: `"${c.name}" silinecek. (İçinde ürün olan kategori silinemez.)`,
-                              buton: "Evet, Sil",
+                              baslik: t("Kategoriyi Sil"),
+                              mesaj: `"${c.name}" ${t("silinecek. (İçinde ürün olan kategori silinemez.)")}`,
+                              buton: t("Evet, Sil"),
                               ikon: "bi-trash",
                               aksiyon: () => handleDelete(c.id),
                             })
                           }
                           className="btn btn-sm btn-outline-danger"
-                          title="Sil"
+                          title={t("Sil")}
                         >
                           <i className="bi bi-trash"></i>
                         </button>
@@ -191,8 +194,9 @@ function CategoriesPage() {
                 {categories.length === 0 && (
                   <tr>
                     <td colSpan="4" className="text-center py-4 text-muted">
-                      Henüz kategori tanımlanmamış. İlk kategoriyi yukarıdan
-                      ekleyebilirsiniz.
+                      {t(
+                        "Henüz kategori tanımlanmamış. İlk kategoriyi yukarıdan ekleyebilirsiniz.",
+                      )}
                     </td>
                   </tr>
                 )}
@@ -216,7 +220,8 @@ function CategoriesPage() {
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">
-                  <i className="bi bi-pencil-square me-2"></i>Kategoriyi Düzenle
+                  <i className="bi bi-pencil-square me-2"></i>
+                  {t("Kategoriyi Düzenle")}
                 </h5>
                 <button
                   type="button"
@@ -227,7 +232,7 @@ function CategoriesPage() {
               <form onSubmit={handleUpdateSubmit}>
                 <div className="modal-body">
                   <label className="form-label small fw-bold text-secondary">
-                    Kategori Adı
+                    {t("Kategori Adı")}
                   </label>
                   <input
                     className="form-control mb-2"
@@ -238,7 +243,7 @@ function CategoriesPage() {
                     }
                   />
                   <label className="form-label small fw-bold text-secondary">
-                    Açıklama
+                    {t("Açıklama")}
                   </label>
                   <input
                     className="form-control"
@@ -254,10 +259,10 @@ function CategoriesPage() {
                     className="btn btn-outline-secondary"
                     onClick={() => setEditData(null)}
                   >
-                    Vazgeç
+                    {t("Vazgeç")}
                   </button>
                   <button type="submit" className="btn btn-primary">
-                    Değişiklikleri Kaydet
+                    {t("Değişiklikleri Kaydet")}
                   </button>
                 </div>
               </form>

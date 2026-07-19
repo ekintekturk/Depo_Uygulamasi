@@ -5,11 +5,14 @@
 //   <Sayfalama toplam={liste.length} sayfa={sayfa} boyut={10} onSayfa={setSayfa} />
 // Filtre/arama degisince sayfayi 1'e cekmeyi unutma.
 
+import { useDil } from "../ceviri.jsx";
+
 export function dilimle(liste, sayfa, boyut) {
   return liste.slice((sayfa - 1) * boyut, sayfa * boyut);
 }
 
 function Sayfalama({ toplam, sayfa, boyut, onSayfa }) {
+  const { t } = useDil();
   const sayfaSayisi = Math.ceil(toplam / boyut);
   if (sayfaSayisi <= 1) return null;
 
@@ -26,7 +29,8 @@ function Sayfalama({ toplam, sayfa, boyut, onSayfa }) {
   return (
     <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 p-2 border-top bg-white">
       <small className="text-muted ms-2">
-        Toplam <strong>{toplam}</strong> kayıt · Sayfa {sayfa}/{sayfaSayisi}
+        {t("Toplam")} <strong>{toplam}</strong> {t("kayıt")} · {t("Sayfa")}{" "}
+        {sayfa}/{sayfaSayisi}
       </small>
       <nav>
         <ul className="pagination pagination-sm mb-0 me-2">

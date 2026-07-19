@@ -52,6 +52,11 @@ namespace Business.Concrete
             {
                 return new ErrorResult($"{uygunsuz} alanında uygunsuz ifade tespit edildi. Lütfen düzeltin.");
             }
+            // Konum alanlari kod niteligindedir (kufur filtresi uygulanmaz), sadece uzunluk siniri
+            if ((product.Aisle?.Length > 10) || (product.Shelf?.Length > 10) || (product.Bin?.Length > 10))
+            {
+                return new ErrorResult("Konum alanları (Koridor/Raf/Göz) en fazla 10 karakter olabilir.");
+            }
             return new SuccessResult();
         }
 
